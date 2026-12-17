@@ -132,6 +132,26 @@ export async function setInquiryStatus(fd: FormData) {
   back(path, `Status set to ${STATUS_LABEL[to]}${visible ? ' and the customer notified' : ''}.`);
 }
 
+/* "Start review" on the dashboard's Needs you list: a new inquiry moves to Under review in one tap and opens. Only one
+   that is still new moves (a second tap, or a colleague who got there first, changes nothing); the customer is not
+   emailed, as with any status change made without "notify". */
+export async function startInquiryReview(fd: FormData) {
+  const { u, actor, db } = await staff('inquiries.write');
+  const id = str(fd, 'id');
+  if (!uuid(id)) back('/admin', 'Inquiry not found.', 'error');
+  const [moved] = await db.update(s.inquiries).set({ status: 'under_review', updatedAt: new Date() })
+    .where(and(eq(s.inquiries.id, id), eq(s.inquiries.status, 'new'))).returning({ reference: s.inquiries.reference });
+  if (!moved) {
+    const [inq] = await db.select({ status: s.inquiries.status }).from(s.inquiries).where(eq(s.inquiries.id, id)).limit(1);
+    if (!inq) back('/admin', 'Inquiry not found.', 'error');
+    back(`/admin/inquiries/${id}`, `This inquiry has already moved on (${STATUS_LABEL[inq.status] ?? inq.status}). Nothing changed.`);
+  }
+  await db.insert(s.inquiryEvents).values({ inquiryId: id, kind: 'status', fromStatus: 'new', toStatus: 'under_review', body: '', visibleToCustomer: false, authorId: u.id });
+  await audit(actor, 'inquiry.status', 'inquiry', id, { from: 'new', to: 'under_review', notified: false, from_dashboard: true });
+  revalidatePath('/admin');
+  back(`/admin/inquiries/${id}`, `Review started: ${moved.reference} is now under review.`);
+}
+
 export async function addInquiryNote(fd: FormData) {
   const { u, actor, db } = await staff('inquiries.write');
   const id = str(fd, 'id'); const body = str(fd, 'body', 4000);

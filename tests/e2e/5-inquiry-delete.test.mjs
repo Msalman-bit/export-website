@@ -2,7 +2,8 @@
    seeded admin with the two-factor key 2-admin-flow enrolled). It makes its own inquiries, so nothing else is touched.
      BASE_URL=http://localhost:3100 node --test tests/e2e/5-inquiry-delete.test.mjs
    Never run it against a database that holds real data: it creates and deletes records.
-   Checks: a sample request lands in "New inquiry"; a form sent too fast is refused visibly; the warning and the code field; no deletion without the confirmation, with a wrong code or with a code
+   Checks: a sample request lands in "New inquiry"; a form sent too fast is refused visibly; the dashboard's Start review
+   moves a new inquiry to Under review once; the warning and the code field; no deletion without the confirmation, with a wrong code or with a code
    already used; a correct authenticator code deletes the inquiry with its file and draft quotation; a sent
    quotation blocks the deletion (also when the form is forged) until it is declined; quotation numbers are not
    reused; the deletion leaves the analytics as they are (only the reset changes them); the audit log records the
@@ -136,6 +137,22 @@ test('an admin deletes an inquiry only with the confirmation and a fresh authent
   r = await submit(B.path, inq.html, `Delete ${B.reference}`, { code: spent });
   assert.match(r.location, /error=That code was already used\. .*Nothing was deleted\./);
 
+  // the dashboard: B waits under Needs you and in the menu's count; Start review moves it to Under review, once
+  const dash = await get('/admin');
+  const bId = B.path.split('/').pop();
+  assert.match(dash.html, new RegExp(`<span class="dash-ref">${B.reference}</span>`), 'B waits under Needs you');
+  assert.match(dash.html, /<span class="nav-count"><span class="sr-only">, new: <\/span>\d+<\/span>/, 'the menu counts the new inquiries');
+  const tabbed = (await get('/admin?status=new')).html;
+  assert.match(tabbed, /<a href="\/admin\?status=new#inquiries" aria-current="true" class="is-new">New inquiry</, 'the New inquiry tab is chosen');
+  assert.match(tabbed, new RegExp(`>${B.reference}</a>`), 'and lists B');
+  r = await submit('/admin', dash.html, 'Start review', { id: bId });
+  assert.match(r.location, new RegExp(`${B.path}\\?ok=Review started: ${B.reference} is now under review\\.`));
+  assert.match((await get(B.path)).html, /class="pill-status">Under review</, 'B is under review');
+  r = await submit('/admin', dash.html, 'Start review', { id: bId });   // the same button again: nothing changes
+  assert.match(r.location, /ok=This inquiry has already moved on \(Under review\)\. Nothing changed\./);
+  assert.doesNotMatch((await get('/admin')).html, new RegExp(`<span class="dash-ref">${B.reference}</span>`), 'and it leaves Needs you');
+  inq = await get(B.path);
+
   // a sent quotation blocks it, also when the form is forged; the quotation number is a new one
   const forgeFrom = inq.html;
   await submit(B.path, inq.html, 'Save the draft', draft);
@@ -190,9 +207,9 @@ test('an admin resets the analytics only with the confirmation and a fresh authe
   assert.deepEqual(await funnel(), { views: 0, adds: 0, samples: 0 });
   page = await get('/admin/analytics');
   assert.match(page.html, /Nothing to reset: every count is at zero\./);
-  const after = await get('/admin');
-  assert.match(after.html, /Product views, 30 days<\/span><strong>0</);
-  assert.match(after.html, /Quotes requested, 30 days<\/span><strong>0</);
+  const after = await get('/admin');   // the dashboard's figures, over its first period (30 days)
+  assert.match(after.html, /<dt>Product views<\/dt><dd>0<\/dd>/);
+  assert.match(after.html, /<dt>Quotation and sample requests<\/dt><dd>0<\/dd>/);
   // a second reset (the old form, sent again) finds nothing, before any code is read
   r = await submit('/admin/analytics', resetForm, 'Reset the analytics', { code: wrongCode() });
   assert.match(r.location, /ok=Nothing to reset: every count is already at zero\./, 'a second reset finds nothing');

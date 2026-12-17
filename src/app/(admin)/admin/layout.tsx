@@ -1,5 +1,8 @@
 import { headers } from 'next/headers';
 import Script from 'next/script';
+import { eq, sql } from 'drizzle-orm';
+import { getDb } from '@/lib/db/client';
+import { inquiries } from '@/lib/db/schema';
 import { KIT_VERSION } from '@/lib/kit-version';
 import { readSession } from '@/lib/auth/session';
 import { can, ROLE_LABELS, type Permission } from '@/lib/auth/rbac';
@@ -48,6 +51,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const groups = [...new Set(items.map((i) => i.group))];
   const isHere = (p: string) => (p === '/admin' ? path === '/admin' : path.startsWith(p));
   const current = items.find((i) => isHere(i.path))?.label ?? (path.startsWith('/admin/account') ? 'Your account' : 'Admin');
+  // the lime count beside Inquiries: how many new ones are waiting (for the roles that may open them)
+  const fresh = signedIn && can(user.role, 'inquiries.read')
+    ? (await (await getDb()).select({ n: sql<number>`count(*)::int` }).from(inquiries).where(eq(inquiries.status, 'new')))[0]?.n ?? 0
+    : 0;
+  const counts: Record<string, number> = { '/admin/inquiries': fresh };
   return (
     <html lang="en" data-type="product" data-radius="sharp" data-buttons="block" data-motion={signedIn ? undefined : ''} suppressHydrationWarning>
       <head>
@@ -75,7 +83,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   <div key={g} className="admin__group">
                     <p className="t-label">{g}</p>
                     {items.filter((i) => i.group === g).map((i) => (
-                      <a key={i.path} href={i.path} aria-current={isHere(i.path) ? 'page' : undefined}>{i.label}</a>
+                      <a key={i.path} href={i.path} aria-current={isHere(i.path) ? 'page' : undefined}>
+                        {i.label}{counts[i.path] ? <span className="nav-count"><span className="sr-only">, new: </span>{counts[i.path]}</span> : null}
+                      </a>
                     ))}
                   </div>
                 ))}
