@@ -54,8 +54,8 @@ export default async function Customers({ searchParams }: { searchParams: SP }) 
     <>
       <div className="admin-head"><h1>Customers</h1><a className="btn btn--secondary" href="/api/admin/export?table=customers">Export as CSV</a></div>
       <Flash sp={sp} />
-      {companies.length ? (
-        <div className="ch-row ch-row--customers">
+      {/* the charts show from the first day: empty, they say so */}
+      <div className="ch-row ch-row--customers">
           <ChartCard title="New customers per month" className="ch-card--wide" figure={companies.length}
             sub={<>customer {companies.length === 1 ? 'company' : 'companies'} · {joined} new in the last 12 months</>}
             table={<ChartTable head={['Month', 'New customer companies']} rows={months.map((m, i) => [m.long, perMonth[i].length])} />}>
@@ -84,7 +84,6 @@ export default async function Customers({ searchParams }: { searchParams: SP }) 
             ) : <p className="ch-note">No orders yet. Customers appear here once they order.</p>}
           </ChartCard>
         </div>
-      ) : null}
       <LiveSearch><div className="field"><label htmlFor="q">Company name</label><input id="q" name="q" defaultValue={sp.q} /></div><button className="btn btn--primary" type="submit">Search</button></LiveSearch>
       <div className="table-wrap"><table className="data"><thead><tr><th>Company</th><th>Country</th><th>Accounts</th><th>Inquiries</th><th>Orders</th><th>Since</th></tr></thead><tbody>
         {rows.map(({ c, users, inquiries, orders }) => <tr key={c.id}><td><a className="link" href={`/admin/customers/${c.id}`}>{c.name}</a></td><td>{countryName(c.country)}</td><td>{users}</td><td>{inquiries}</td><td>{orders}</td><td>{day(c.createdAt)}</td></tr>)}

@@ -44,8 +44,8 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
     <>
       <div className="admin-head"><h1>Orders and production</h1><a className="btn btn--secondary" href="/api/admin/export?table=orders">Export as CSV</a></div>
       <Flash sp={sp} />
-      {all.length ? (
-        <div className="ch-row ch-row--orders">
+      {/* the charts show from the first day: empty, they say so */}
+      <div className="ch-row ch-row--orders">
           <ChartCard title="Production line" className="ch-card--full" figure={open.length}
             sub={<>{open.length === 1 ? 'order' : 'orders'} open{openValue.length ? ` · ${openValue.map((v) => wholeMoney(v.total, v.currency)).join(' · ')}` : ''}</>}>
             <ol className="ch-stages" aria-label="Orders at each stage">
@@ -74,10 +74,9 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
                   rows={ages.slice(0, AGES).map(({ o, total, inStage }) => ({ label: o.number, sub: o.company ?? 'No customer company', href: `/admin/orders/${o.id}`, total, inStage, stage: STATUS_LABEL[o.status] }))} />
                 {ages.length > AGES ? <p className="ch-note">{plural(ages.length - AGES, 'more open order', 'more open orders')}, newer than these.</p> : null}
               </>
-            ) : <p className="ch-note">No open orders. Every order is completed.</p>}
+            ) : <p className="ch-note">{all.length ? 'No open orders. Every order is completed.' : 'No orders yet. An order is created from an accepted quotation on its inquiry.'}</p>}
           </ChartCard>
         </div>
-      ) : null}
       <p className="t-small">Orders are created from an accepted quotation on its inquiry.</p>
       {stage ? <p className="t-small">Showing orders at the stage “{STATUS_LABEL[stage]}”. <a className="link" href="/admin/orders">Show all orders</a></p> : null}
       <div className="table-wrap"><table className="data"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Created</th><th>Stage</th></tr></thead><tbody>

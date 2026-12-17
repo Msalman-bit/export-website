@@ -44,8 +44,8 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
     <>
       <div className="admin-head"><h1>Inquiries</h1><a className="btn btn--secondary" href="/api/admin/export?table=inquiries">Export as CSV</a></div>
       <Flash sp={sp} />
-      {total ? (
-        <div className="ch-row ch-row--inquiries">
+      {/* the charts show from the first day: empty, they say so */}
+      <div className="ch-row ch-row--inquiries">
           <ChartCard title="Inquiries per month" className="ch-card--wide" figure={perMonth[11].length}
             sub={<>this month so far · {plural(year.length, 'inquiry', 'inquiries')} in the last 12 months</>}
             table={<ChartTable head={['Month', 'Received', 'Quotation requests', 'Sample requests', 'Other']} rows={months.map((m, i) => [m.long, perMonth[i].length, ofType(perMonth[i], 'quote'), ofType(perMonth[i], 'sample'), ofType(perMonth[i], 'other')])} />}>
@@ -63,10 +63,9 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
                 <Bars label="Inquiries by country, last 12 months" rows={countries.rows.map(([label, value]) => ({ label, value }))} />
                 {countries.rest ? <p className="ch-note">{plural(countries.rest, 'more', 'more')} from {plural(countries.others, 'other country', 'other countries')}</p> : null}
               </>
-            ) : null}
+            ) : <p className="ch-note">No inquiries in the last 12 months yet. They arrive from the website’s quotation, sample and contact forms.</p>}
           </ChartCard>
         </div>
-      ) : null}
       <LiveSearch>
         <div className="field"><label htmlFor="q">Search</label><input id="q" name="q" defaultValue={sp.q} placeholder="" /></div>
         <div className="field"><label htmlFor="status">Status</label>
