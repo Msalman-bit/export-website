@@ -129,144 +129,153 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
         </div>
       </div>
       <Flash sp={sp} />
+      {/* two columns side by side, each stacking its own cards: the inquiries (the graph, then the latest) on the left, what
+          is waiting (Needs you, then Before launch) on the right. Narrower, one column; a phone puts the latest first */}
       <div className="dash-grid">
-        {see.inquiries || see.quotations ? (
-          <section className="dash-card dash-needs" aria-labelledby="needs-title">
-            <div className="dash-card__head">
-              <h2 id="needs-title">Needs you{waiting ? <span className="dash-count"><span className="sr-only">: </span>{waiting}</span> : null}</h2>
-              {see.inquiries ? <a className="dash-more" href="/admin/inquiries">All inquiries →</a> : null}
-            </div>
-            {queue.length ? (
-              <ul className="dash-queue">
-                {queue.map((t) => (
-                  <li key={t.key} className={`dash-task${t.quiet ? ' dash-task--quiet' : ''}`}>
-                    <div className="dash-task__top"><span className="dash-ref">{t.ref}</span><span className="dash-age" title={fmt(t.at)}><span className="sr-only">Waiting </span>{waited(t.at, now)}</span></div>
-                    <p className="dash-task__title">{t.title}</p>
-                    {t.sub ? <p className="dash-task__sub">{t.sub}</p> : null}
-                    <div className="dash-task__actions">
-                      <a className="btn btn--primary" href={t.href}>Open</a>
-                      {t.inquiryId && see.review ? (
-                        <form action={startInquiryReview}><input type="hidden" name="id" value={t.inquiryId} /><button className="btn btn--secondary" type="submit">Start review</button></form>
-                      ) : null}
+        {stats.length || see.inquiries ? (
+          <div className="dash-main">
+            {stats.length ? (
+              <section className="dash-card dash-pulse" aria-labelledby="pulse-title">
+                <div className="dash-card__head">
+                  <h2 id="pulse-title">{see.inquiries ? 'Inquiries' : 'Figures'}</h2>
+                  {see.inquiries ? (
+                    <ul className="dash-legend" aria-hidden="true">
+                      <li><i />Received</li><li><i className="is-new" />Still new</li>
+                      {chart.perDot > 1 ? <li>1 dot = {chart.perDot}</li> : null}
+                    </ul>
+                  ) : <span className="dash-note">{r.since}</span>}
+                </div>
+                {see.inquiries ? (
+                  <div className="dash-pulse__body">
+                    <div className="dash-big">
+                      <span className="dash-big__label">Received · {r.since.toLowerCase()}</span>
+                      <strong className="dash-big__n">{chart.inPeriod}</strong>
+                      <span className="dash-big__delta">{delta ? <><span className={`dash-chip${delta.startsWith('+') ? '' : ' is-down'}`}>{delta}</span>on {r.before}</> : <>Same as {r.before}</>}</span>
+                      {chart.freshInPeriod ? <span className="dash-big__sub">{chart.freshInPeriod} of them still new</span> : null}
                     </div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="dash-empty">Nothing is waiting. New inquiries appear here first.</p>}
-            {waiting > queue.length ? <a className="link t-small" href="/admin/inquiries?status=new">{plural(waiting - queue.length, 'more', 'more')} waiting</a> : null}
-            {ages.length ? <p className="dash-foot">New inquiries wait {duration(ages.reduce((a, b) => a + b, 0) / ages.length)} on average · the longest {duration(Math.max(...ages))}</p> : null}
-          </section>
-        ) : null}
+                    {/* one column a day (an hour over 24 hours), one dot an inquiry from the bottom; hover or tap a column for its count */}
+                    <div className="dash-chart">
+                      <div className="dash-plot" style={{ '--rows': chart.rows } as React.CSSProperties} role="img"
+                        aria-label={`Inquiries received, ${r.since.toLowerCase()}: ${chart.inPeriod}, of which ${chart.freshInPeriod} still new${chart.peak ? `. ${chart.peak.text}` : ''}.`}>
+                        {chart.peak ? (
+                          <span className={`dash-peak${chart.peak.column < n * 0.25 ? ' is-start' : chart.peak.column > n * 0.75 ? ' is-end' : ''}`} style={{ left: pct(chart.peak.column, n) }}>{chart.peak.text}</span>
+                        ) : null}
+                        {chart.columns.map((c, i) => (
+                          <span key={i} className={`dash-col${i === n - 1 ? ' is-now' : ''}${i < 3 ? ' is-start' : i > n - 4 ? ' is-end' : ''}`}>
+                            {c.dots ? Array.from({ length: c.dots }, (_, d) => <i key={d} className={d < c.freshDots ? 'is-new' : undefined} />) : <i className="is-empty" />}
+                            <span className="dash-tip"><strong>{plural(c.total, 'inquiry', 'inquiries')}</strong>{c.label}{c.fresh ? ` · ${c.fresh} still new` : ''}</span>
+                          </span>
+                        ))}
+                      </div>
+                      <div className="dash-axis" aria-hidden="true">
+                        {axisLabels(range, now).map((l) => <span key={l.column} className={l.column === n - 1 ? 'is-now' : l.column === 0 ? 'is-first' : undefined} style={{ left: pct(l.column, n) }}>{l.text}</span>)}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+                <dl className="dash-stats">{stats.map(([label, v]) => <div key={label}><dt>{label}</dt><dd>{v}</dd></div>)}</dl>
+                {see.inquiries && stale ? (
+                  <div className="dash-alert"><p><span><strong>{plural(stale, 'new inquiry', 'new inquiries')}</strong> {stale === 1 ? 'has' : 'have'} waited more than a day.</span></p><a className="btn btn--primary btn--sm" href="/admin/inquiries?status=new">{stale === 1 ? 'Open it' : 'Open them'} →</a></div>
+                ) : null}
+                <div className="dash-foot">
+                  {see.inquiries && chart.inPeriod ? (
+                    <details className="dash-days">
+                      <summary>Show as a table</summary>
+                      <table className="data">
+                        <thead><tr><th>{r.unit === 'hour' ? 'Hour' : 'Day'}</th><th>Received</th><th>Still new</th></tr></thead>
+                        <tbody>{chart.columns.map((c, i) => (c.total ? <tr key={i}><td>{c.label}</td><td>{c.total}</td><td>{c.fresh}</td></tr> : null))}</tbody>
+                      </table>
+                    </details>
+                  ) : null}
+                  {can(u.role, 'analytics.reset') ? <span>Product views come from Analytics. <a className="link" href="/admin/analytics#reset">Reset the counts</a> (for example after testing, before launch).</span> : null}
+                </div>
+              </section>
+            ) : null}
 
-        {stats.length ? (
-          <section className="dash-card dash-pulse" aria-labelledby="pulse-title">
-            <div className="dash-card__head">
-              <h2 id="pulse-title">{see.inquiries ? 'Inquiries' : 'Figures'}</h2>
-              {see.inquiries ? (
-                <ul className="dash-legend" aria-hidden="true">
-                  <li><i />Received</li><li><i className="is-new" />Still new</li>
-                  {chart.perDot > 1 ? <li>1 dot = {chart.perDot}</li> : null}
-                </ul>
-              ) : <span className="dash-note">{r.since}</span>}
-            </div>
             {see.inquiries ? (
-              <div className="dash-pulse__body">
-                <div className="dash-big">
-                  <span className="dash-big__label">Received · {r.since.toLowerCase()}</span>
-                  <strong className="dash-big__n">{chart.inPeriod}</strong>
-                  <span className="dash-big__delta">{delta ? <><span className={`dash-chip${delta.startsWith('+') ? '' : ' is-down'}`}>{delta}</span>on {r.before}</> : <>Same as {r.before}</>}</span>
-                  {chart.freshInPeriod ? <span className="dash-big__sub">{chart.freshInPeriod} of them still new</span> : null}
-                </div>
-                {/* one column a day (an hour over 24 hours), one dot an inquiry from the bottom; hover or tap a column for its count */}
-                <div className="dash-chart">
-                  <div className="dash-plot" style={{ '--rows': chart.rows } as React.CSSProperties} role="img"
-                    aria-label={`Inquiries received, ${r.since.toLowerCase()}: ${chart.inPeriod}, of which ${chart.freshInPeriod} still new${chart.peak ? `. ${chart.peak.text}` : ''}.`}>
-                    {chart.peak ? (
-                      <span className={`dash-peak${chart.peak.column < n * 0.25 ? ' is-start' : chart.peak.column > n * 0.75 ? ' is-end' : ''}`} style={{ left: pct(chart.peak.column, n) }}>{chart.peak.text}</span>
-                    ) : null}
-                    {chart.columns.map((c, i) => (
-                      <span key={i} className={`dash-col${i === n - 1 ? ' is-now' : ''}${i < 3 ? ' is-start' : i > n - 4 ? ' is-end' : ''}`}>
-                        {c.dots ? Array.from({ length: c.dots }, (_, d) => <i key={d} className={d < c.freshDots ? 'is-new' : undefined} />) : <i className="is-empty" />}
-                        <span className="dash-tip"><strong>{plural(c.total, 'inquiry', 'inquiries')}</strong>{c.label}{c.fresh ? ` · ${c.fresh} still new` : ''}</span>
-                      </span>
+              <section className="dash-card dash-latest" id="inquiries" aria-labelledby="latest-title">
+                <div className="dash-card__head"><h2 id="latest-title">Latest inquiries</h2><a className="dash-more" href={tab ? `/admin/inquiries?status=${tab}` : '/admin/inquiries'}>All {tab ? (perStatus[tab] ?? 0) : all.n} →</a></div>
+                {/* the status tabs: on a phone this box is the first thing under the greeting, the tabs at its top */}
+                {all.n ? (
+                  <DashTabs>
+                    <a href={link({ status: null }, '#inquiries')} aria-current={!tab ? 'true' : undefined}>All<span className="dash-tabs__n"><span className="sr-only">: </span>{all.n}</span></a>
+                    {tabs.map((st) => (
+                      <a key={st} href={link({ status: st }, '#inquiries')} aria-current={st === tab ? 'true' : undefined} className={st === 'new' ? 'is-new' : undefined}>
+                        {STATUS_LABEL[st]}<span className="dash-tabs__n"><span className="sr-only">: </span>{perStatus[st] ?? 0}</span>
+                      </a>
                     ))}
-                  </div>
-                  <div className="dash-axis" aria-hidden="true">
-                    {axisLabels(range, now).map((l) => <span key={l.column} className={l.column === n - 1 ? 'is-now' : l.column === 0 ? 'is-first' : undefined} style={{ left: pct(l.column, n) }}>{l.text}</span>)}
-                  </div>
+                  </DashTabs>
+                ) : null}
+                {latest.length ? (
+                  <div className="table-wrap"><table className="dash-list"><thead><tr><th>Inquiry</th><th>Progress</th><th>Status</th></tr></thead><tbody>
+                    {latest.map((i) => {
+                      const stepNo = s.INQUIRY_STATUSES.indexOf(i.status) + 1;
+                      return (
+                        <tr key={i.id}>
+                          {/* the company (the link to the inquiry), and under it the reference, the country and the day it came */}
+                          <td><a className="dash-row" href={`/admin/inquiries/${i.id}`}>{i.companyName}</a>
+                            <span className="dash-row__sub"><span className="mono">{i.reference}</span>{i.country ? ` · ${i.country}` : ''} · {dayMonth(i.createdAt, now)}</span></td>
+                          {/* how far it has come: one mark per step from New inquiry to Completed */}
+                          <td><span className={`dash-steps${i.status === 'new' ? ' is-new' : ''}`} role="img" aria-label={`Step ${stepNo} of ${s.INQUIRY_STATUSES.length}`}>
+                            {s.INQUIRY_STATUSES.map((st, k) => <i key={st} className={k < stepNo ? 'is-done' : undefined} />)}
+                          </span></td>
+                          <td><span className={`dash-pill${i.status === 'new' ? ' is-new' : ''}`}>{STATUS_LABEL[i.status] ?? i.status}</span></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody></table></div>
+                ) : <p className="dash-empty">{tab ? `No inquiries with the status “${STATUS_LABEL[tab]}” at the moment.` : 'No inquiries yet. They arrive here from the website’s quotation, sample and contact forms.'}</p>}
+              </section>
+            ) : null}
+          </div>
+        ) : null}
+        {see.inquiries || see.quotations || (see.content && review.length) ? (
+          <div className="dash-side">
+            {see.inquiries || see.quotations ? (
+              <section className="dash-card dash-needs" aria-labelledby="needs-title">
+                <div className="dash-card__head">
+                  <h2 id="needs-title">Needs you{waiting ? <span className="dash-count"><span className="sr-only">: </span>{waiting}</span> : null}</h2>
+                  {see.inquiries ? <a className="dash-more" href="/admin/inquiries">All inquiries →</a> : null}
                 </div>
-              </div>
+                {queue.length ? (
+                  <ul className="dash-queue">
+                    {queue.map((t) => (
+                      <li key={t.key} className={`dash-task${t.quiet ? ' dash-task--quiet' : ''}`}>
+                        <div className="dash-task__top"><span className="dash-ref">{t.ref}</span><span className="dash-age" title={fmt(t.at)}><span className="sr-only">Waiting </span>{waited(t.at, now)}</span></div>
+                        <p className="dash-task__title">{t.title}</p>
+                        {t.sub ? <p className="dash-task__sub">{t.sub}</p> : null}
+                        <div className="dash-task__actions">
+                          <a className="btn btn--primary" href={t.href}>Open</a>
+                          {t.inquiryId && see.review ? (
+                            <form action={startInquiryReview}><input type="hidden" name="id" value={t.inquiryId} /><button className="btn btn--secondary" type="submit">Start review</button></form>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="dash-empty">Nothing is waiting. New inquiries appear here first.</p>}
+                {waiting > queue.length ? <a className="link t-small" href="/admin/inquiries?status=new">{plural(waiting - queue.length, 'more', 'more')} waiting</a> : null}
+                {ages.length ? <p className="dash-foot">New inquiries wait {duration(ages.reduce((a, b) => a + b, 0) / ages.length)} on average · the longest {duration(Math.max(...ages))}</p> : null}
+              </section>
             ) : null}
-            <dl className="dash-stats">{stats.map(([label, v]) => <div key={label}><dt>{label}</dt><dd>{v}</dd></div>)}</dl>
-            {see.inquiries && stale ? (
-              <div className="dash-alert"><p><span><strong>{plural(stale, 'new inquiry', 'new inquiries')}</strong> {stale === 1 ? 'has' : 'have'} waited more than a day.</span></p><a className="btn btn--primary btn--sm" href="/admin/inquiries?status=new">{stale === 1 ? 'Open it' : 'Open them'} →</a></div>
-            ) : null}
-            <div className="dash-foot">
-              {see.inquiries && chart.inPeriod ? (
-                <details className="dash-days">
-                  <summary>Show as a table</summary>
-                  <table className="data">
-                    <thead><tr><th>{r.unit === 'hour' ? 'Hour' : 'Day'}</th><th>Received</th><th>Still new</th></tr></thead>
-                    <tbody>{chart.columns.map((c, i) => (c.total ? <tr key={i}><td>{c.label}</td><td>{c.total}</td><td>{c.fresh}</td></tr> : null))}</tbody>
-                  </table>
-                </details>
-              ) : null}
-              {can(u.role, 'analytics.reset') ? <span>Product views come from Analytics. <a className="link" href="/admin/analytics#reset">Reset the counts</a> (for example after testing, before launch).</span> : null}
-            </div>
-          </section>
-        ) : null}
 
-        {see.inquiries ? (
-          <section className="dash-card dash-latest" id="inquiries" aria-labelledby="latest-title">
-            <div className="dash-card__head"><h2 id="latest-title">Latest inquiries</h2><a className="dash-more" href={tab ? `/admin/inquiries?status=${tab}` : '/admin/inquiries'}>All {tab ? (perStatus[tab] ?? 0) : all.n} →</a></div>
-            {/* the status tabs: on a phone this box is the first thing under the greeting, the tabs at its top */}
-            {all.n ? (
-              <DashTabs>
-                <a href={link({ status: null }, '#inquiries')} aria-current={!tab ? 'true' : undefined}>All<span className="dash-tabs__n"><span className="sr-only">: </span>{all.n}</span></a>
-                {tabs.map((st) => (
-                  <a key={st} href={link({ status: st }, '#inquiries')} aria-current={st === tab ? 'true' : undefined} className={st === 'new' ? 'is-new' : undefined}>
-                    {STATUS_LABEL[st]}<span className="dash-tabs__n"><span className="sr-only">: </span>{perStatus[st] ?? 0}</span>
-                  </a>
-                ))}
-              </DashTabs>
+            {see.content && review.length ? (
+              <section className="dash-card dash-launch" aria-labelledby="launch-title">
+                <div className="dash-card__head"><h2 id="launch-title">Before launch</h2></div>
+                <p className="dash-note">Pages marked for review. Legal pages need a qualified adviser.</p>
+                <ul className="dash-todo">
+                  {review.slice(0, TODO).map((p) => <li key={p.id}><div><a href={`/admin/pages/${p.id}`}>{p.title}</a><span>{p.status === 'draft' ? 'Draft · ' : ''}{p.note}</span></div></li>)}
+                </ul>
+                {review.length > TODO ? <a className="link t-small" href="/admin/pages">{plural(review.length - TODO, 'more page', 'more pages')} to review in Pages and SEO</a> : null}
+                {see.facts || see.catalogue ? (
+                  <div className="dash-launch__links">
+                    {see.facts ? <a className="link" href="/admin/facts">Enter and verify business facts</a> : null}
+                    {see.catalogue ? <a className="link" href="/admin/categories">Publish only the categories you supply</a> : null}
+                  </div>
+                ) : null}
+              </section>
             ) : null}
-            {latest.length ? (
-              <div className="table-wrap"><table className="dash-list"><thead><tr><th>Inquiry</th><th>Progress</th><th>Status</th></tr></thead><tbody>
-                {latest.map((i) => {
-                  const stepNo = s.INQUIRY_STATUSES.indexOf(i.status) + 1;
-                  return (
-                    <tr key={i.id}>
-                      {/* the company (the link to the inquiry), and under it the reference, the country and the day it came */}
-                      <td><a className="dash-row" href={`/admin/inquiries/${i.id}`}>{i.companyName}</a>
-                        <span className="dash-row__sub"><span className="mono">{i.reference}</span>{i.country ? ` · ${i.country}` : ''} · {dayMonth(i.createdAt, now)}</span></td>
-                      {/* how far it has come: one mark per step from New inquiry to Completed */}
-                      <td><span className={`dash-steps${i.status === 'new' ? ' is-new' : ''}`} role="img" aria-label={`Step ${stepNo} of ${s.INQUIRY_STATUSES.length}`}>
-                        {s.INQUIRY_STATUSES.map((st, k) => <i key={st} className={k < stepNo ? 'is-done' : undefined} />)}
-                      </span></td>
-                      <td><span className={`dash-pill${i.status === 'new' ? ' is-new' : ''}`}>{STATUS_LABEL[i.status] ?? i.status}</span></td>
-                    </tr>
-                  );
-                })}
-              </tbody></table></div>
-            ) : <p className="dash-empty">{tab ? `No inquiries with the status “${STATUS_LABEL[tab]}” at the moment.` : 'No inquiries yet. They arrive here from the website’s quotation, sample and contact forms.'}</p>}
-          </section>
-        ) : null}
-
-        {see.content && review.length ? (
-          <section className="dash-card dash-launch" aria-labelledby="launch-title">
-            <div className="dash-card__head"><h2 id="launch-title">Before launch</h2></div>
-            <p className="dash-note">Pages marked for review. Legal pages need a qualified adviser.</p>
-            <ul className="dash-todo">
-              {review.slice(0, TODO).map((p) => <li key={p.id}><div><a href={`/admin/pages/${p.id}`}>{p.title}</a><span>{p.status === 'draft' ? 'Draft · ' : ''}{p.note}</span></div></li>)}
-            </ul>
-            {review.length > TODO ? <a className="link t-small" href="/admin/pages">{plural(review.length - TODO, 'more page', 'more pages')} to review in Pages and SEO</a> : null}
-            {see.facts || see.catalogue ? (
-              <div className="dash-launch__links">
-                {see.facts ? <a className="link" href="/admin/facts">Enter and verify business facts</a> : null}
-                {see.catalogue ? <a className="link" href="/admin/categories">Publish only the categories you supply</a> : null}
-              </div>
-            ) : null}
-          </section>
+          </div>
         ) : null}
       </div>
     </div>
