@@ -21,18 +21,60 @@ body.admin { background: var(--surface); }
   .admin__auth .auth form > .btn-row:has(> .btn--secondary) { flex-direction: row-reverse; justify-content: space-between; }
   .admin__auth .auth form > .btn-row > .btn--secondary { padding-inline: 0; }
 }
-.admin__shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
-.admin__side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--p-inv-bg); color: var(--p-inv-ink); padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); }
-.admin__side .nav__logo { color: var(--p-inv-ink); font-size: 18px; }
-.admin__side .mark { background: var(--p-accent); }
-.admin__group { display: grid; gap: 2px; margin-bottom: var(--s-3); }
-.admin__group .t-label { color: var(--p-inv-muted); margin: 0 0 var(--s-1); }
-.admin__group a { color: var(--p-inv-ink); padding: 6px var(--s-2); border-radius: var(--r-sm); font-size: 14px; }
-.admin__group a:hover { background: var(--p-inv-surface); }
-.admin__group a[aria-current="page"] { background: var(--p-accent); color: var(--p-accent-ink); font-weight: 500; }
-.admin__me { margin-top: auto; display: grid; gap: var(--s-2); }
-.admin__me .muted { color: var(--p-inv-muted); }
-.admin__me .btn-text, .admin__me .link { color: var(--p-inv-ink); min-height: 32px; text-align: left; }
+/* the menu (rail.tsx): from 640px a slim black strip on the left, an icon a line, that widens over the page while the
+   mouse is on it (or the keyboard is in it, or a panel is open) to show the names; Catalogue, Content, System and the
+   account open a panel beside it. The page you are on is lime, and so is the group it is in. --w is the strip's width,
+   --t shows the names, --d waits a moment before it widens and a little longer before it folds back */
+.admin__shell { display: grid; grid-template-columns: 64px minmax(0, 1fr); min-height: 100vh; }
+.rail { --w: 64px; --t: 0; --d: 140ms; position: sticky; top: 0; z-index: 40; height: 100vh; height: 100dvh; }
+.rail.is-open, .rail:has(:focus-visible) { --w: 240px; --t: 1; --d: 50ms; }
+@media (hover: hover) and (pointer: fine) { .rail:hover { --w: 240px; --t: 1; --d: 50ms; } }
+.rail__body { position: absolute; inset: 0 auto 0 0; width: var(--w); display: flex; flex-direction: column; gap: 2px; padding: 12px 10px;
+  background: var(--p-inv-bg); color: var(--p-inv-ink); box-shadow: 12px 0 40px rgb(0 0 0 / calc(.22 * var(--t)));
+  transition: width 160ms var(--ease) var(--d), box-shadow 160ms var(--ease) var(--d); }
+.rail__text, .rail__chev { opacity: var(--t); transition: opacity 120ms var(--ease) var(--d); }
+.rail__logo { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; margin-bottom: 14px; overflow: hidden; white-space: nowrap;
+  color: var(--p-inv-ink); font: 500 17px/1 var(--font-display); letter-spacing: -0.01em; }
+.rail .mark, .sheet .mark { flex: none; width: 20px; height: 20px; background: var(--p-accent); }
+.rail__nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }   /* the hidden names never widen a line */
+.rail__item { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; height: 44px; padding: 0 12px; border: 0;
+  border-radius: var(--r-sm); background: none; color: var(--p-inv-ink); font: 500 14px/1 var(--font-text); text-align: left; white-space: nowrap;
+  overflow: hidden; cursor: pointer; transition: background-color 120ms var(--ease); }
+.rail__icon { flex: none; }
+.rail__chev { flex: none; margin-left: auto; color: var(--p-inv-muted); }
+.rail__rule { height: 1px; margin: 8px 6px; background: rgb(255 255 255 / .12); }
+.rail__initial { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0 -1px; border: 1.5px solid currentColor;
+  border-radius: 50%; font: 600 11px/1 var(--font-text); }
+/* a group's panel beside the strip (the account's opens upwards from the bottom) */
+.rail__group { position: relative; }
+.rail__group--me { margin-top: auto; }
+.rail__fly { position: absolute; z-index: 2; top: 0; left: calc(100% + 14px); width: 240px; display: grid; gap: 2px; padding: 8px;
+  background: var(--p-inv-bg); color: var(--p-inv-ink); border: 1px solid rgb(255 255 255 / .12); border-radius: var(--r-md);
+  box-shadow: 0 16px 48px rgb(0 0 0 / .3); animation: rail-in 140ms var(--ease); }
+.rail__fly[hidden] { display: none; }
+.rail__fly--up { top: auto; bottom: 0; }
+.rail__fly .t-label, .sheet .t-label { margin: 0; padding: 8px 10px 4px; color: var(--p-inv-muted); }
+.rail__link { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--r-sm);
+  background: none; color: var(--p-inv-ink); font: 400 14px/1.2 var(--font-text); text-align: left; cursor: pointer;
+  transition: background-color 120ms var(--ease); }
+.rail__who { margin: 0; padding: 8px 10px; display: grid; gap: 3px; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.rail__who span { color: var(--p-inv-muted); font-size: 12.5px; font-weight: 400; }
+@media (hover: hover) and (pointer: fine) { .rail__item:hover, .rail__link:hover { background: var(--p-inv-surface); } }
+.rail__item[aria-expanded="true"] { background: var(--p-inv-surface); }
+.rail__item[aria-current="page"], .rail__item.is-here, .rail__link[aria-current="page"] { background: var(--p-accent); color: var(--p-accent-ink); }
+.rail__item.is-here .rail__chev { color: inherit; }
+/* how many new inquiries are waiting: a lime count on the corner of the Inquiries icon (beside the name in a panel) */
+.nav-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--p-accent); color: var(--p-accent-ink); font: 600 11px/1 var(--font-text); }
+.rail__item .nav-count { position: absolute; top: 4px; left: 25px; box-shadow: 0 0 0 2px var(--p-inv-bg); }
+.rail__link .nav-count { margin-left: auto; }
+:is(.rail__item, .rail__link, .tabbar__tab)[aria-current="page"] .nav-count { background: var(--p-accent-ink); color: var(--p-accent); }
+@keyframes rail-in { from { opacity: 0; transform: translateX(-6px); } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rail__body, .rail__text, .rail__chev { transition: none; }
+  .rail__fly, .sheet { animation: none; }
+}
 .admin__main { padding: var(--s-7) var(--s-7) var(--s-9); display: grid; gap: var(--s-6); align-content: start; min-width: 0; }
 .admin__main h1 { font-size: 36px; }
 .admin__main h2 { font-size: 22px; font-family: var(--font-text); font-weight: 500; letter-spacing: -0.01em; }
@@ -42,42 +84,39 @@ body.admin { background: var(--surface); }
 .admin__main > section.panel-box { height: auto; padding: var(--s-5); }
 .cols-2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
 .cols-even { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s-5); align-items: start; }
-/* up to 1100px the sidebar becomes a menu behind a "Menu" button (AdminDrawer): a slim dark bar with the page's name
-   stays at the top, the menu slides in from the left over the page (240ms in, 200ms out, the site's drawer curve)
-   with a dimmed page behind; under reduced motion it fades instead. From 1101px none of this shows */
-.admin__bar, .admin__scrim, .admin__close { display: none; }
-@media (max-width: 1100px) {
-  .admin__shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }   /* the bar keeps its height; the page takes the rest */
-  .cols-2 { grid-template-columns: 1fr; }
-  .admin__bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--s-3); min-height: 56px;
-    padding: 6px var(--s-4); background: var(--p-inv-bg); color: var(--p-inv-ink); }
-  .admin__burger { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; margin-left: calc(-1 * var(--s-2)); padding: 0 var(--s-3) 0 var(--s-2);
-    border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: 500 15px/1 var(--font-text); cursor: pointer;
-    transition: background-color 150ms var(--ease), transform 90ms var(--ease); }
-  .admin__burger:active { transform: scale(.97); }
-  .admin__bar-page { min-width: 0; padding-left: var(--s-3); border-left: 1px solid rgb(255 255 255 / .18); overflow: hidden;
-    color: var(--p-inv-muted); font-size: 15px; white-space: nowrap; text-overflow: ellipsis; }
-  .admin__side { position: fixed; z-index: 50; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); height: auto;
-    transform: translateX(-100%); visibility: hidden;
-    transition: transform 200ms var(--ease-drawer), visibility 0s linear 200ms, box-shadow 200ms var(--ease); }
-  .admin__side.is-open { transform: none; visibility: visible; box-shadow: 0 0 48px rgb(0 0 0 / .35);
-    transition: transform 240ms var(--ease-drawer), visibility 0s, box-shadow 240ms var(--ease); }
-  .admin__scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / .45); opacity: 0; pointer-events: none;
+@media (max-width: 1100px) { .cols-2 { grid-template-columns: 1fr; } }
+/* a phone: the page's own padding at the phone's 24px, not the desktop's 48px; the strip gives way to a bar at the
+   bottom with the daily pages and More, which slides the rest up as a sheet (the page keeps room under its end) */
+.tabbar, .sheet, .sheet-scrim { display: none; }
+@media (max-width: 639px) {
+  .admin__shell { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+  .admin__main { padding: var(--s-5) var(--s-5) calc(var(--s-8) + 64px + env(safe-area-inset-bottom)); }
+  .tabbar { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--p-inv-bg); }
+  .tabbar__tab { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 52px; padding: 2px; border: 0; background: none;
+    color: var(--p-inv-muted); font: 500 11px/1.1 var(--font-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tabbar__tab[aria-current="page"], .tabbar__tab.is-here, .tabbar__tab[aria-expanded="true"] { color: var(--p-inv-ink); }
+  .tabbar__icon { position: relative; display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; color: var(--p-inv-ink);
+    transition: background-color 120ms var(--ease); }
+  .tabbar__tab:active .tabbar__icon { background: var(--p-inv-surface); }
+  .tabbar__tab[aria-current="page"] .tabbar__icon, .tabbar__tab.is-here .tabbar__icon { background: var(--p-accent); color: var(--p-accent-ink); }
+  .tabbar .nav-count { position: absolute; top: -3px; right: 3px; box-shadow: 0 0 0 2px var(--p-inv-bg); }
+  .sheet-scrim { display: block; position: fixed; inset: 0; z-index: 55; background: rgb(0 0 0 / .45); opacity: 0; pointer-events: none;
     transition: opacity 200ms var(--ease); }
-  .admin__scrim.is-open { opacity: 1; pointer-events: auto; }
-  .admin__close { position: absolute; top: var(--s-3); right: var(--s-3); display: grid; place-items: center; width: 44px; height: 44px;
-    padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--p-inv-ink); cursor: pointer; }
-  @media (hover: hover) and (pointer: fine) { .admin__burger:hover, .admin__close:hover { background: var(--p-inv-surface); } }
-  /* on the menu's links a finger needs room: 44px rows */
-  .admin__group a { display: flex; align-items: center; min-height: 44px; }
+  .sheet-scrim.is-open { opacity: 1; pointer-events: auto; }
+  .sheet { display: grid; align-content: start; position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 85vh; max-height: 85dvh;
+    overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom));
+    background: var(--p-inv-bg); color: var(--p-inv-ink); border-radius: 18px 18px 0 0; animation: sheet-in 240ms var(--ease); }
+  .sheet[hidden] { display: none; }
+  .sheet__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 60px;
+    background: var(--p-inv-bg); font: 500 17px/1 var(--font-display); }
+  .sheet__head > span { display: inline-flex; align-items: center; gap: 12px; }
+  .sheet__close { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: var(--r-sm);
+    background: none; color: inherit; cursor: pointer; }
+  .sheet__group { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid rgb(255 255 255 / .12); }
+  .sheet .rail__link { min-height: 48px; font-size: 15px; }
 }
-@media (max-width: 1100px) and (prefers-reduced-motion: reduce) {
-  .admin__side { transform: none; opacity: 0; transition: opacity 150ms var(--ease), visibility 0s linear 150ms; }
-  .admin__side.is-open { opacity: 1; transition: opacity 150ms var(--ease), visibility 0s; }
-  .admin__burger:active { transform: none; }
-}
-/* a phone: the page's own padding at the phone's 24px, not the desktop's 48px */
-@media (max-width: 639px) { .admin__main { padding: var(--s-5) var(--s-5) var(--s-8); } }
 .admin .data { background: var(--bg); font-size: 14px; }
 .admin .data td, .admin .data th { padding: 10px 12px; }
 .admin .data tr:hover td { background: color-mix(in oklab, var(--surface) 60%, var(--bg)); }
@@ -204,6 +243,10 @@ body.admin { background: var(--surface); }
 .dash-col > i.is-empty { width: 3px; background: color-mix(in oklab, var(--ink) 22%, transparent); }   /* a day with none: a small mark on the line */
 .dash-col.is-now::before { content: ""; position: absolute; top: -28px; bottom: 0; left: 50%; border-left: 1.5px dashed var(--muted); }
 .dash-col:hover { background: color-mix(in oklab, var(--surface) 70%, transparent); }
+/* the average of the finished days (or hours): a dashed grey line at its height, counted in dots from the line */
+.dash-avg { position: absolute; left: 0; right: 0; bottom: calc(4px + var(--avg) * (var(--dot) + var(--gap))); height: 0;
+  border-top: 1.5px dashed var(--muted); pointer-events: none; }
+.dash-legend i.is-avg { width: 16px; height: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1.5px dashed var(--muted); }
 /* the busiest day, named above its column */
 .dash-peak { position: absolute; top: 0; z-index: 1; transform: translateX(-50%); padding: 3px 7px; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
   background: var(--bg); color: var(--ink); font: 500 11px/1.2 var(--font-mono); white-space: nowrap; }
@@ -218,14 +261,15 @@ body.admin { background: var(--surface); }
 .dash-col.is-end .dash-tip { left: auto; right: 0; transform: none; }
 .dash-col:hover .dash-tip { display: block; }
 @media (hover: none) { .dash-col { cursor: pointer; } }   /* so a tap on a phone shows the count too */
-.dash-axis { position: relative; height: 18px; color: var(--muted); font: 500 11px/18px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
-.dash-axis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.dash-axis span.is-first { transform: translateX(-6px); }
-.dash-axis span.is-now { transform: translateX(calc(-100% + 8px)); padding: 0 6px; border-radius: 3px; background: var(--ink); color: var(--bg); font-weight: 600; }
+/* three words, the first at the left edge, the last at the right, the gaps between them equal */
+.dash-axis { display: flex; justify-content: space-between; height: 18px; color: var(--muted); font: 500 11px/18px var(--font-mono); letter-spacing: .04em;
+  text-transform: uppercase; }
+.dash-axis span { white-space: nowrap; }
+.dash-axis span:last-child { padding: 0 6px; border-radius: 3px; background: var(--ink); color: var(--bg); font-weight: 600; }
 
 /* the figures of the period: one strip, a hairline between them */
 .dash-stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); border-top: 1px solid var(--line); }
-.dash-stats div { display: grid; gap: 2px; align-content: start; padding: var(--s-3) var(--s-3) 0 0; }
+.dash-stats div { display: grid; gap: 2px; align-content: space-between; padding: var(--s-3) var(--s-3) 0 0; }   /* the label at the top, the number at the foot: numbers line up when a label takes two lines */
 .dash-stats div + div { padding-left: var(--s-3); border-left: 1px solid var(--line); }
 .dash-stats dt { color: var(--muted); font-size: 12.5px; line-height: 1.3; }
 .dash-stats dd { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
@@ -302,11 +346,6 @@ body.admin { background: var(--surface); }
 .dash-todo span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); font-size: 13px; }
 .dash-launch__links { display: grid; gap: var(--s-1); font-size: var(--t-small); }
 
-/* the side menu: how many new inquiries are waiting, beside Inquiries */
-.admin__group a { display: flex; align-items: center; gap: var(--s-2); }
-.admin__group a .nav-count { margin-left: auto; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
-  background: var(--p-accent); color: var(--p-accent-ink); font: 600 12px/1 var(--font-text); }
-.admin__group a[aria-current="page"] .nav-count { background: var(--p-accent-ink); color: var(--p-accent); }
 
 /* up to 900px one column: the columns open up (display: contents) so the cards can take their own order, what is
    waiting first */
@@ -330,7 +369,6 @@ body.admin { background: var(--surface); }
     -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .dash-tabs::-webkit-scrollbar { display: none; }
   .dash-tabs a { min-height: 40px; }
-  .dash-axis span:nth-child(2), .dash-axis span:nth-child(4) { display: none; }   /* three words fit a phone: first, middle, Today */
   .dash-chart { --dot: 8px; --gap: 2px; }
   .dash-pulse__body { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
   .dash-big { grid-template-columns: auto 1fr; column-gap: var(--s-4); align-items: end; }
@@ -357,9 +395,11 @@ body.admin { background: var(--surface); }
    Charts on the Inquiries and Orders pages (charts.tsx): cards like the dashboard's, black marks, lime only for the one
    thing that needs attention, numbers in text. A wide screen sets them in one row over the list; a phone scrolls them
    sideways, one card at a time, so the list stays near the top. */
-.ch-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); align-items: stretch; }
-.ch-row > .ch-card--wide, .ch-row--orders > .ch-card:not(.ch-card--full) { grid-column: span 2; }
-.ch-row > .ch-card--full { grid-column: 1 / -1; }
+/* two columns, like the dashboard: the graph over time on the left (two thirds), the other cards stacked on the right
+   (one third, at least 300px). The graph stays in view while the cards on the right scroll past it */
+.ch-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: var(--s-5); align-items: start; }
+.ch-main { position: sticky; top: var(--s-5); min-width: 0; }
+.ch-side { display: grid; gap: var(--s-5); align-content: start; min-width: 0; }
 .ch-card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-5); display: flex; flex-direction: column;
   gap: var(--s-4); min-width: 0; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px -12px rgb(0 0 0 / .08); }
 .ch-card__head { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; justify-content: space-between; }
@@ -377,6 +417,42 @@ body.admin { background: var(--surface); }
 /* columns, one a month: the bar grows from the baseline, rounded at its top; this month in lime with a black ring */
 /* the columns grow into what the card has left (from 168px to 260px) and sit at its foot, so cards side by side end level */
 .ch-cols { flex: 1 0 168px; max-height: 260px; margin-top: auto; display: flex; align-items: stretch; padding-top: 20px; }
+.ch-main .ch-cols { flex: none; height: 300px; max-height: none; }   /* the big graph on the left: a little taller */
+/* the guides over the columns (lib/charts.ts, guides): the average of the finished months as a dashed grey line, the
+   trend through them as small lime dots with a black edge, so they show on the white and on the black bars alike. They
+   cover the bars' own area: under the 20px for the numbers on top, above the 18px row of month names */
+.ch-cols { position: relative; }
+.ch-guides { position: absolute; left: 0; right: 0; top: 20px; bottom: 18px; pointer-events: none; }
+.ch-avg { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--muted); }
+.ch-trend { position: absolute; width: 6px; height: 6px; margin: 0 0 -3px -3px; border-radius: 50%; background: var(--p-accent);
+  box-shadow: 0 0 0 1.5px var(--ink); }
+.ch-legend i.is-avg { width: 16px; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed var(--muted); }
+/* the order progress ring (charts.tsx, Ring), like a watch's activity ring: the site's lime for shipped or completed
+   (with a thin black edge, as every lime mark), black for in production, the pale grey track for orders not started
+   yet; the share done in the middle, the key under it */
+.ch-ring { --done: var(--p-accent); --wait: #e3e6e9; display: grid; justify-items: center; gap: var(--s-4); }
+.ch-ring__dial { position: relative; width: 184px; max-width: 100%; aspect-ratio: 1; }
+.ch-ring__dial svg { display: block; width: 100%; height: 100%; }
+.ch-ring__dial circle { fill: none; }
+.ch-ring__wait { stroke: var(--wait); }
+.ch-ring__busy { stroke: var(--ink); }
+.ch-ring__done { stroke: var(--done); }
+.ch-ring__edge { stroke: var(--ink); }
+.ch-ring__arrow { stroke: var(--ink); }
+.ch-ring__arrow.is-light { stroke: #ffffff; }
+.ch-ring__centre { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; }
+.ch-ring__centre strong { font-size: 36px; font-weight: 500; line-height: 1; letter-spacing: -0.03em; }
+.ch-ring__centre span { margin-top: 5px; max-width: 8.5em; color: var(--muted); font-size: 11.5px; line-height: 1.25; }
+.ch-ring__key { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; }
+.ch-ring__key li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0;
+  border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.25; }
+.ch-ring__key i { width: 12px; height: 12px; border-radius: 50%; }
+.ch-ring__key i.is-done { background: var(--done); box-shadow: 0 0 0 1.5px var(--ink); }
+.ch-ring__key i.is-busy { background: var(--ink); }
+.ch-ring__key i.is-wait { background: var(--wait); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 14%, transparent); }
+.ch-ring__key small { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; }
+.ch-ring__key strong { font-size: 22px; font-weight: 500; line-height: 1; }
+.ch-legend i.is-trend { width: 7px; height: 7px; border-radius: 50%; background: var(--p-accent); box-shadow: 0 0 0 1.5px var(--ink); }
 .ch-col { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; border-radius: 3px; }
 .ch-col__plot { position: relative; flex: 1 1 auto; }
 .ch-col__plot > i { position: absolute; bottom: 0; left: 50%; width: min(26px, 62%); min-height: 2px; transform: translateX(-50%);
@@ -384,7 +460,7 @@ body.admin { background: var(--surface); }
 .ch-col__plot > i.is-zero { height: 2px !important; border-radius: 1px; background: color-mix(in oklab, var(--ink) 18%, transparent); }
 .ch-col.is-now .ch-col__plot > i:not(.is-zero) { background: var(--p-accent); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .ch-col__n { position: absolute; left: 0; right: 0; margin-bottom: 4px; text-align: center; font: 600 12px/1 var(--font-mono); }
-.ch-col__label { flex: none; width: 100%; padding-top: 6px; border-top: 1px solid var(--line); text-align: center; color: var(--muted);
+.ch-col__label { flex: none; box-sizing: border-box; height: 18px; width: 100%; padding-top: 6px; border-top: 1px solid var(--line); text-align: center; color: var(--muted);
   font: 500 10.5px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .ch-col.is-now .ch-col__label { color: var(--ink); font-weight: 600; }
 .ch-col:hover { background: color-mix(in oklab, var(--surface) 70%, transparent); }
@@ -416,31 +492,31 @@ body.admin { background: var(--surface); }
 .ch-bars li.is-zero a, .ch-bars li.is-zero > div { color: var(--muted); }
 
 /* the production line: one step per stage, its count, a bar for its share, and how long its oldest order has waited */
-.ch-stages { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.ch-stages li { position: relative; min-width: 0; }
-.ch-stages li + li { border-left: 1px solid var(--line); }
-.ch-stages li + li::before { content: ""; position: absolute; top: 14px; left: -6px; width: 10px; height: 10px; border-top: 1px solid var(--line-strong);
-  border-right: 1px solid var(--line-strong); background: var(--bg); transform: rotate(45deg); }   /* the arrow from one stage to the next */
-.ch-stages a { display: grid; gap: 6px; padding: var(--s-2) var(--s-4); color: var(--ink); text-decoration: none; border-radius: var(--r-sm); }
-.ch-stages li:first-child a { padding-left: 0; }
+.ch-stages { margin: 0; padding: 0; list-style: none; display: grid; }
+.ch-stages li { min-width: 0; }
+.ch-stages li + li { border-top: 1px solid var(--line); }
+/* a stage: its name, the bar for its share and the wait under it on the left, its count on the right */
+.ch-stages a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--s-4); align-items: center; padding: var(--s-2) 6px;
+  margin: 0 -6px; color: var(--ink); text-decoration: none; border-radius: var(--r-sm); }
 .ch-stages a:hover { background: var(--surface); }
-.ch-stages li:first-child a:hover { padding-left: var(--s-2); margin-left: calc(var(--s-2) * -1); }
-.ch-stages a[aria-current="true"] { background: var(--surface); box-shadow: inset 0 -2px 0 var(--ink); }
+.ch-stages a[aria-current="true"] { background: var(--surface); box-shadow: inset 3px 0 0 var(--ink); }
 .ch-stage__label { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ch-stage__n { font-size: 32px; font-weight: 500; line-height: 1; letter-spacing: -0.02em; }
+.ch-stage__n { grid-column: 2; grid-row: 1 / span 3; font-size: 26px; font-weight: 500; line-height: 1; letter-spacing: -0.02em; }
 .ch-stage__bar { height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--ink) 7%, transparent); overflow: hidden; }
 .ch-stage__bar i { display: block; height: 100%; border-radius: 3px; background: var(--ink); }
 .ch-stage__note { color: var(--muted); font-size: 12px; }
 
 /* open orders by age: the bar is the order's whole run, its black end the time in the stage it is in now */
 .ch-ages { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-.ch-ages a { display: grid; grid-template-columns: minmax(0, 11em) minmax(40px, 1fr) auto; gap: var(--s-3); align-items: center; min-height: 40px;
-  padding: 0 6px; margin: 0 -6px; border-radius: var(--r-sm); color: var(--ink); text-decoration: none; }
+.ch-ages li + li { border-top: 1px solid var(--line); }
+/* an order: its number and customer on the left, its days on the right, the bar across under them */
+.ch-ages a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--s-3); align-items: center; padding: var(--s-2) 6px;
+  margin: 0 -6px; border-radius: var(--r-sm); color: var(--ink); text-decoration: none; }
 .ch-ages a:hover { background: var(--surface); }
 .ch-age__label { display: grid; min-width: 0; font-size: 12.5px; color: var(--muted); }
 .ch-age__label, .ch-age__label > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-age__label .mono { color: var(--ink); font-size: 12px; }
-.ch-age__track { display: flex; height: 12px; }
+.ch-age__track { grid-column: 1 / -1; grid-row: 2; display: flex; height: 8px; }
 .ch-age__track > span { display: flex; justify-content: flex-end; height: 100%; border-radius: 3px; overflow: hidden;
   background: color-mix(in oklab, var(--ink) 18%, transparent); }
 .ch-age__track i { display: block; height: 100%; border-radius: 3px; background: var(--ink); }
@@ -452,28 +528,19 @@ body.admin { background: var(--surface); }
 .ch-legend i { width: 14px; height: 8px; border-radius: 2px; background: var(--ink); }
 .ch-legend i.is-before { background: color-mix(in oklab, var(--ink) 18%, transparent); }
 
-@media (max-width: 1280px) {
-  .ch-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ch-row > .ch-card--wide { grid-column: 1 / -1; }
-  .ch-row--orders > .ch-card:not(.ch-card--full) { grid-column: auto; }
-}
 @media (max-width: 900px) {
-  .ch-row--orders > .ch-card:not(.ch-card--full) { grid-column: 1 / -1; }
+  .ch-row { grid-template-columns: minmax(0, 1fr); }
+  .ch-main { position: static; }
+  .ch-side { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
 }
 @media (max-width: 639px) {
   /* one card at a time, sideways, the next one peeking in */
-  .ch-row { display: flex; gap: var(--s-3); margin-inline: calc(var(--s-5) * -1); padding: 2px var(--s-5) var(--s-2); overflow-x: auto;
+  .ch-row { display: flex; align-items: stretch; gap: var(--s-3); margin-inline: calc(var(--s-5) * -1); padding: 2px var(--s-5) var(--s-2); overflow-x: auto;
     scroll-snap-type: x mandatory; scroll-padding-inline: var(--s-5); scrollbar-width: none; }
   .ch-row::-webkit-scrollbar { display: none; }
-  .ch-row > .ch-card { flex: 0 0 86%; scroll-snap-align: start; padding: var(--s-4); }
-  .ch-cols { flex-basis: 150px; }
+  .ch-main, .ch-side { display: contents; }   /* the cards themselves make the sideways row */
+  .ch-row .ch-card { flex: 0 0 86%; scroll-snap-align: start; padding: var(--s-4); }
+  .ch-cols, .ch-main .ch-cols { flex: 1 0 150px; height: auto; max-height: 260px; }
+  .ch-trend.is-half { display: none; }   /* on a phone every other dot is enough */
   .ch-col:nth-child(odd) .ch-col__label { visibility: hidden; }   /* every other month's name, this one included: six fit a phone */
-  .ch-stages { grid-template-columns: minmax(0, 1fr); }
-  .ch-stages li + li { border-left: 0; border-top: 1px solid var(--line); }
-  .ch-stages li + li::before { display: none; }
-  .ch-stages a, .ch-stages li:first-child a { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: var(--s-2) 0; }
-  .ch-stage__n { grid-column: 2; grid-row: 1 / span 3; font-size: 26px; }
-  .ch-ages a { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding-block: var(--s-2); }
-  .ch-ages li + li { border-top: 1px solid var(--line); }
-  .ch-age__track { grid-column: 1 / -1; grid-row: 2; height: 8px; }
 }

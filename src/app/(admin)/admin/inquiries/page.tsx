@@ -4,10 +4,10 @@ import * as s from '@/lib/db/schema';
 import { requireStaff } from '@/lib/auth/session';
 import { STATUS_LABEL } from '@/lib/status';
 import { countryName } from '@/lib/inquiry/countries';
-import { byMonth, lastMonths, plural, top } from '@/lib/charts';
+import { byMonth, guides, lastMonths, plural, top } from '@/lib/charts';
 import { Flash, Status, day, type SP } from '../ui';
 import { LiveSearch } from '../live-search';
-import { Bars, ChartCard, ChartTable, Columns } from '../charts';
+import { Bars, ChartCard, ChartTable, Columns, GuideLegend } from '../charts';
 
 const ASKED: [s.InquiryType, string][] = [
   ['quote', 'Quotation requests'], ['sample', 'Sample requests'], ['distributor', 'Distributor applications'], ['partnership', 'Partnership inquiries'], ['contact', 'Messages'],
@@ -32,6 +32,9 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
   const year = await db.select({ at: s.inquiries.createdAt, type: s.inquiries.type, country: s.inquiries.country })
     .from(s.inquiries).where(gte(s.inquiries.createdAt, months[0].start));
   const perMonth = byMonth(months, year, (i) => i.at);
+  // the average and the trend count from the month of the first inquiry ever, never this month (still running)
+  const [{ first }] = await db.select({ first: sql<Date | null>`min(${s.inquiries.createdAt})`.mapWith(s.inquiries.createdAt) }).from(s.inquiries);
+  const trend = guides(perMonth.map((l) => l.length), first ? months.findIndex((m) => m.end > first) : -1);
   const ofType = (list: typeof year, t: string) => list.filter((i) => (t === 'other' ? !['quote', 'sample'].includes(i.type) : i.type === t)).length;
   const mix = (list: typeof year) => ([[ofType(list, 'quote'), 'quotation request', 'quotation requests'], [ofType(list, 'sample'), 'sample request', 'sample requests'], [ofType(list, 'other'), 'other', 'other']] as const)
     .filter(([n]) => n).map(([n, one, many]) => plural(n, one, many));
@@ -46,12 +49,16 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
       <Flash sp={sp} />
       {/* the charts show from the first day: empty, they say so */}
       <div className="ch-row ch-row--inquiries">
-          <ChartCard title="Inquiries per month" className="ch-card--wide" figure={perMonth[11].length}
+        {/* the graph over time on the left, the other cards stacked on the right (as on the dashboard) */}
+        <div className="ch-main">
+          <ChartCard title="Inquiries per month" figure={perMonth[11].length} aside={<GuideLegend guides={trend} per="a month" />}
             sub={<>this month so far · {plural(year.length, 'inquiry', 'inquiries')} in the last 12 months</>}
             table={<ChartTable head={['Month', 'Received', 'Quotation requests', 'Sample requests', 'Other']} rows={months.map((m, i) => [m.long, perMonth[i].length, ofType(perMonth[i], 'quote'), ofType(perMonth[i], 'sample'), ofType(perMonth[i], 'other')])} />}>
-            <Columns unit={['inquiry', 'inquiries']} label={`Inquiries received per month, ${months[0].long} to ${months[11].long}: ${perMonth.map((l, i) => `${months[i].short} ${l.length}`).join(', ')}.`}
+            <Columns unit={['inquiry', 'inquiries']} guides={trend} per="a month" label={`Inquiries received per month, ${months[0].long} to ${months[11].long}: ${perMonth.map((l, i) => `${months[i].short} ${l.length}`).join(', ')}.`}
               cols={months.map((m, i) => ({ short: m.short, long: m.long, value: perMonth[i].length, lines: mix(perMonth[i]) }))} />
           </ChartCard>
+        </div>
+        <div className="ch-side">
           <ChartCard title="Where they stand" figure={total - done} sub={<>open · {done} completed</>}>
             <Bars label="Inquiries at each step" rows={s.INQUIRY_STATUSES.map((st) => ({ label: STATUS_LABEL[st], value: cn[st] ?? 0, href: `/admin/inquiries?status=${st}`, accent: st === 'new' }))} />
           </ChartCard>
@@ -66,6 +73,7 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
             ) : <p className="ch-note">No inquiries in the last 12 months yet. They arrive from the website’s quotation, sample and contact forms.</p>}
           </ChartCard>
         </div>
+      </div>
       <LiveSearch>
         <div className="field"><label htmlFor="q">Search</label><input id="q" name="q" defaultValue={sp.q} placeholder="" /></div>
         <div className="field"><label htmlFor="status">Status</label>

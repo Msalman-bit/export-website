@@ -56,6 +56,17 @@ describe('dashboard chart', () => {
     expect(c.peak).toEqual({ column: 4, text: 'Busiest day · 15 Dec · 2' });
   });
 
+  it('averages the finished days from the first inquiry ever, leaving out today', () => {
+    const at = (d: string) => ({ at: new Date(d), isNew: false });
+    const items = [at('2026-12-13T09:00:00Z'), at('2026-12-13T10:00:00Z'), at('2026-12-14T09:00:00Z'),
+      at('2026-12-16T09:00:00Z'), at('2026-12-16T10:00:00Z'), at('2026-12-16T11:00:00Z'), ...Array.from({ length: 5 }, () => at('2026-12-17T09:00:00Z'))];
+    // days 13 to 16 count (2, 1, 0, 3); 11 and 12 came before the first inquiry; today is still running
+    expect(buildChart('7d', NOW, items, 6, new Date('2026-12-13T08:00:00Z')).average).toBe(1.5);
+    // a first inquiry long ago: every finished day counts
+    expect(buildChart('7d', NOW, items, 6, new Date('2025-01-01T00:00:00Z')).average).toBe(1);
+    expect(buildChart('7d', NOW, [], 6, null).average).toBeNull();
+  });
+
   it('lets one dot stand for several inquiries when a column would overflow', () => {
     const many = Array.from({ length: 13 }, (_, i) => ({ at: hoursAgo(0.5), isNew: i < 4 }));
     const c = buildChart('24h', NOW, many, 6);
@@ -65,13 +76,10 @@ describe('dashboard chart', () => {
     expect(c.peak?.text).toBe('Busiest hour · This hour · 13');
   });
 
-  it('labels the axis, ending today (or now)', () => {
-    expect(axisLabels('30d', NOW)).toEqual([
-      { column: 0, text: '18 Nov' }, { column: 7, text: '25 Nov' }, { column: 14, text: '2 Dec' }, { column: 21, text: '9 Dec' }, { column: 29, text: 'Today' },
-    ]);
-    expect(axisLabels('7d', NOW).map((l) => l.text)).toEqual(['11 Dec', '14 Dec', 'Today']);
-    expect(axisLabels('24h', NOW).at(0)).toEqual({ column: 0, text: '24 h ago' });
-    expect(axisLabels('24h', NOW).at(-1)).toEqual({ column: 23, text: 'Now' });
+  it('labels the axis at its start, middle and end, ending today (or now)', () => {
+    expect(axisLabels('24h', NOW)).toEqual(['24 h ago', '12 h ago', 'Now']);
+    expect(axisLabels('7d', NOW)).toEqual(['11 Dec', '14 Dec', 'Today']);
+    expect(axisLabels('30d', NOW)).toEqual(['18 Nov', '2 Dec', 'Today']);
   });
 });
 

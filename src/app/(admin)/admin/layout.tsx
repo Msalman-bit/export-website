@@ -8,18 +8,20 @@ import { readSession } from '@/lib/auth/session';
 import { can, ROLE_LABELS, type Permission } from '@/lib/auth/rbac';
 import type { StaffRole } from '@/lib/db/schema';
 import { staffLogout } from './actions';
-import { AdminDrawer } from './drawer';
+import { AdminRail, type Icon, type RailGroup, type RailLink } from './rail';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Monolith Sports admin', robots: { index: false, follow: false } };
 
 const ROOT = `:root{--p-bg:#ffffff;--p-surface:#eef0f2;--p-ink:#080808;--p-muted:#6a6a6a;--p-accent:#c5f900;--p-accent-ink:#080808;--p-action:#080808;--p-action-ink:#ffffff;--p-inv-bg:#080808;--p-inv-surface:#151515;--p-inv-ink:#ffffff;--p-inv-muted:#959595;--p-inv-accent:#c5f900;--p-inv-accent-ink:#080808;--p-inv-action:#c5f900;--p-inv-action-ink:#080808;--font-display:"Archivo",system-ui,sans-serif;--font-text:"Archivo",system-ui,sans-serif;--display-weight:400;--display-tracking:-0.025em;--display-tracking-xl:-0.035em;--display-stretch:82%;--ly-scale:0.9}`;
 
-const NAV: { path: string; label: string; perm?: Permission; group: string }[] = [
-  { path: '/admin', label: 'Dashboard', group: 'Sales' },
-  { path: '/admin/inquiries', label: 'Inquiries', perm: 'inquiries.read', group: 'Sales' },
-  { path: '/admin/orders', label: 'Orders and production', perm: 'orders.read', group: 'Sales' },
-  { path: '/admin/customers', label: 'Customers', perm: 'customers.read', group: 'Sales' },
+// the menu (rail.tsx): the Sales pages stand straight on the strip (and in the phone's bottom bar, under their short
+// name and icon); every other group opens beside the strip under its own icon
+const NAV: { path: string; label: string; perm?: Permission; group: string; short?: string; icon?: Icon }[] = [
+  { path: '/admin', label: 'Dashboard', group: 'Sales', short: 'Dashboard', icon: 'dashboard' },
+  { path: '/admin/inquiries', label: 'Inquiries', perm: 'inquiries.read', group: 'Sales', short: 'Inquiries', icon: 'inquiries' },
+  { path: '/admin/orders', label: 'Orders and production', perm: 'orders.read', group: 'Sales', short: 'Orders', icon: 'orders' },
+  { path: '/admin/customers', label: 'Customers', perm: 'customers.read', group: 'Sales', short: 'Customers', icon: 'customers' },
   { path: '/admin/products', label: 'Products', perm: 'catalogue.write', group: 'Catalogue' },
   { path: '/admin/categories', label: 'Categories', perm: 'catalogue.write', group: 'Catalogue' },
   { path: '/admin/media', label: 'Media library', perm: 'media.write', group: 'Catalogue' },
@@ -37,6 +39,7 @@ const NAV: { path: string; label: string; perm?: Permission; group: string }[] =
   { path: '/admin/settings', label: 'Settings', perm: 'settings.write', group: 'System' },
   { path: '/admin/audit', label: 'Audit log', perm: 'audit.read', group: 'System' },
 ];
+const GROUP_ICON: Record<string, Icon> = { Catalogue: 'catalogue', Content: 'content', System: 'system' };
 
 // the kit's head line for the hero's one entrance (motion.md): set before the first paint, with its 700ms safety mark
 const ENTER = "document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)";
@@ -48,14 +51,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const nonce = h.get('x-nonce') ?? undefined;
   const signedIn = !!user?.session.mfaVerified;
   const items = NAV.filter((n) => !n.perm || (user && can(user.role, n.perm)));
-  const groups = [...new Set(items.map((i) => i.group))];
   const isHere = (p: string) => (p === '/admin' ? path === '/admin' : path.startsWith(p));
-  const current = items.find((i) => isHere(i.path))?.label ?? (path.startsWith('/admin/account') ? 'Your account' : 'Admin');
   // the lime count beside Inquiries: how many new ones are waiting (for the roles that may open them)
   const fresh = signedIn && can(user.role, 'inquiries.read')
     ? (await (await getDb()).select({ n: sql<number>`count(*)::int` }).from(inquiries).where(eq(inquiries.status, 'new')))[0]?.n ?? 0
     : 0;
   const counts: Record<string, number> = { '/admin/inquiries': fresh };
+  const link = (i: (typeof items)[number]): RailLink => ({ path: i.path, label: i.label, short: i.short ?? i.label, icon: i.icon ?? GROUP_ICON[i.group] ?? 'more', count: counts[i.path] ?? 0, here: isHere(i.path) });
+  // the Sales pages straight on the strip; a group with one page left for this role is a plain link under its icon
+  const direct: RailLink[] = items.filter((i) => i.group === 'Sales').map(link);
+  const groups: RailGroup[] = [];
+  for (const g of [...new Set(items.filter((i) => i.group !== 'Sales').map((i) => i.group))]) {
+    const links = items.filter((i) => i.group === g).map(link);
+    if (links.length === 1) direct.push({ ...links[0], icon: GROUP_ICON[g] ?? 'more' });
+    else groups.push({ key: g.toLowerCase(), label: g, icon: GROUP_ICON[g] ?? 'more', links, here: links.some((l) => l.here) });
+  }
   return (
     <html lang="en" data-type="product" data-radius="sharp" data-buttons="block" data-motion={signedIn ? undefined : ''} suppressHydrationWarning>
       <head>
@@ -76,27 +86,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <body className="admin">
         {signedIn ? (
           <div className="admin__shell">
-            <AdminDrawer current={current}>
-              <a className="nav__logo" href="/admin"><span className="mark" data-mark="dots" aria-hidden="true" />Monolith admin</a>
-              <nav aria-label="Admin">
-                {groups.map((g) => (
-                  <div key={g} className="admin__group">
-                    <p className="t-label">{g}</p>
-                    {items.filter((i) => i.group === g).map((i) => (
-                      <a key={i.path} href={i.path} aria-current={isHere(i.path) ? 'page' : undefined}>
-                        {i.label}{counts[i.path] ? <span className="nav-count"><span className="sr-only">, new: </span>{counts[i.path]}</span> : null}
-                      </a>
-                    ))}
-                  </div>
-                ))}
-              </nav>
-              <div className="admin__me">
-                <p className="t-small">{user.name || user.email}<br /><span className="muted">{ROLE_LABELS[user.role as StaffRole]}</span></p>
-                <a className="t-small link" href="/admin/account" aria-current={path.startsWith('/admin/account') ? 'page' : undefined}>Your account and passkeys</a>
-                <form action={staffLogout}><button className="btn-text" type="submit">Sign out</button></form>
-                <a className="t-small link" href="/en" target="_blank" rel="noopener">Open the website</a>
-              </div>
-            </AdminDrawer>
+            <AdminRail direct={direct} groups={groups} initial={(user.name || user.email).trim().charAt(0).toUpperCase()}
+              account={
+                <>
+                  <p className="rail__who">{user.name || user.email}<span>{ROLE_LABELS[user.role as StaffRole]}</span></p>
+                  <a className="rail__link" href="/admin/account" aria-current={path.startsWith('/admin/account') ? 'page' : undefined}>Your account and passkeys</a>
+                  <a className="rail__link" href="/en" target="_blank" rel="noopener">Open the website</a>
+                  <form action={staffLogout}><button className="rail__link" type="submit">Sign out</button></form>
+                </>
+              } />
             <main className="admin__main" id="top">{children}</main>
           </div>
         ) : (

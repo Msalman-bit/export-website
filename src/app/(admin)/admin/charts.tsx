@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { averageText, ringDash, type Guides } from '@/lib/charts';
 
 /* The admin's small charts, drawn in plain HTML in the site's own colours: black marks on white, lime only for the one
    thing that needs attention (this month, still new), labels in text. No colour stands for a category, so nothing
@@ -22,13 +23,18 @@ export function ChartCard({ title, figure, sub, aside, table, className, childre
 export type Col = { short: string; long: string; value: number; lines?: string[] };
 
 /** Columns over time, one per month: black, the last (this month, still running) in lime. The tallest and the last
-    carry their number; every column shows its own on hover or tap. */
-export function Columns({ cols, label, unit }: { cols: Col[]; label: string; unit: [string, string] }) {
-  const max = Math.max(1, ...cols.map((c) => c.value));
-  const tallest = cols.map((c) => c.value).lastIndexOf(max);
+    carry their number; every column shows its own on hover or tap. Over them, the guides (lib/charts.ts): the average
+    of the finished months as a dashed line, and the trend through them as lime dots with a black edge. The scale takes
+    in the guides too, so a curve that rises past the tallest month stays inside the chart. */
+export function Columns({ cols, label, unit, guides, per }: { cols: Col[]; label: string; unit: [string, string]; guides?: Guides; per?: string }) {
+  const top = Math.max(1, ...cols.map((c) => c.value));
+  const max = Math.max(top, guides?.average ?? 0, ...(guides?.trend.map((p) => p.y) ?? []));
+  const tallest = cols.map((c) => c.value).lastIndexOf(top);
   const last = cols.length - 1;
+  const at = (v: number) => `${((v / max) * 100).toFixed(2)}%`;
+  const said = guides?.average ? ` Average ${averageText(guides.average)} ${per ?? ''}${guides.trend.length ? ', with the trend through the finished months' : ''}.` : '';
   return (
-    <div className="ch-cols" role="img" aria-label={label}>
+    <div className="ch-cols" role="img" aria-label={label + said}>
       {cols.map((c, i) => {
         const h = `${((c.value / max) * 100).toFixed(1)}%`;
         return (
@@ -42,7 +48,26 @@ export function Columns({ cols, label, unit }: { cols: Col[]; label: string; uni
         </span>
         );
       })}
+      {guides?.average ? (
+        <span className="ch-guides" aria-hidden="true">
+          <i className="ch-avg" style={{ bottom: at(guides.average) }} />
+          {guides.trend.map((p, k) => (
+            <i key={p.x} className={`ch-trend${k % 2 ? ' is-half' : ''}`} style={{ left: `${(((p.x + 0.5) / cols.length) * 100).toFixed(2)}%`, bottom: at(p.y) }} />
+          ))}
+        </span>
+      ) : null}
     </div>
+  );
+}
+
+/** The key to the guides, for the card's head: the average (with its value) and, once there is one, the trend. */
+export function GuideLegend({ guides, per }: { guides: Guides; per: string }) {
+  if (!guides.average) return null;
+  return (
+    <ul className="ch-legend" aria-hidden="true">
+      <li><i className="is-avg" />Average {averageText(guides.average)} {per}</li>
+      {guides.trend.length ? <li><i className="is-trend" />Trend</li> : null}
+    </ul>
   );
 }
 
@@ -89,6 +114,58 @@ export function AgeBars({ rows, label }: { rows: Age[]; label: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A progress ring, like a watch's activity ring: from the top, clockwise, the orders shipped or completed in the
+    site's lime (with a thin black edge, as every lime mark, so it stands apart from the pale track), then those in
+    production in black, and the rest of the ring, the pale grey track, the orders not started yet. Each part ends
+    round; an arrow on the first one shows the way round. The share done is written in the middle. */
+const R = 48, W = 20, AROUND = 2 * Math.PI * R;
+export function Ring({ done, busy, waiting, label, parts }: {
+  done: number; busy: number; waiting: number; label: string; parts: [string, string, string];
+}) {
+  const total = done + busy + waiting;
+  const at = (n: number) => (total ? (n / total) * AROUND : 0);
+  // a part, and for the lime one its black edge: the same stroke 3 wider underneath, round ends included
+  const draw = (extent: number, className: string, title: string, width = W) => {
+    const d = ringDash(extent, AROUND, W);
+    if (!d) return null;
+    return d.full
+      ? <circle className={className} cx="60" cy="60" r={R} strokeWidth={width}><title>{title}</title></circle>
+      : <circle className={className} cx="60" cy="60" r={R} strokeWidth={width} strokeLinecap="round" strokeDasharray={`${d.dash.toFixed(2)} ${AROUND.toFixed(2)}`} strokeDashoffset={d.offset.toFixed(2)}
+          transform="rotate(-90 60 60)"><title>{title}</title></circle>;
+  };
+  // the arrow sits in the round start of the first part drawn (lime, or black when nothing is shipped yet)
+  const lead = done || busy;
+  const first = lead ? ringDash(at(done ? done : busy), AROUND, W) : null;
+  const angle = first && !first.full ? first.start / R : W / 2 / R;
+  const of = (n: number) => `${n} of ${total}`;
+  return (
+    <div className="ch-ring">
+      <div className="ch-ring__dial">
+        <svg viewBox="0 0 120 120" role="img" aria-label={label}>
+          <circle className="ch-ring__wait" cx="60" cy="60" r={R} strokeWidth={W}><title>{`${parts[2]}: ${of(waiting)}`}</title></circle>
+          {draw(at(done + busy), 'ch-ring__busy', `${parts[1]}: ${of(busy)}`)}
+          {draw(at(done), 'ch-ring__edge', `${parts[0]}: ${of(done)}`, W + 3)}
+          {draw(at(done), 'ch-ring__done', `${parts[0]}: ${of(done)}`)}
+          {lead ? (
+            <path className={`ch-ring__arrow${done ? '' : ' is-light'}`} d="M-5 0h10M1-4.5 5.5 0 1 4.5" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
+              transform={`translate(${(60 + R * Math.sin(angle)).toFixed(2)} ${(60 - R * Math.cos(angle)).toFixed(2)}) rotate(${((angle * 180) / Math.PI).toFixed(1)})`} />
+          ) : null}
+        </svg>
+        <p className="ch-ring__centre" aria-hidden="true">
+          <strong>{total ? `${Math.round((done / total) * 100)}%` : '–'}</strong>
+          <span>{total ? 'shipped or completed' : 'no orders yet'}</span>
+        </p>
+      </div>
+      <ul className="ch-ring__key">
+        {([[done, 'is-done'], [busy, 'is-busy'], [waiting, 'is-wait']] as const).map(([n, tone], i) => {
+          const [name, note] = parts[i].split(' · ');
+          return <li key={tone}><i className={tone} aria-hidden="true" /><span>{name}{note ? <small>{note}</small> : null}</span><strong>{n}</strong></li>;
+        })}
+      </ul>
+    </div>
   );
 }
 

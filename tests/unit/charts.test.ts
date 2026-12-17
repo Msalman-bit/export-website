@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byCurrency, byMonth, days, lastMonths, plural, top, wholeMoney } from '@/lib/charts';
+import { averageText, byCurrency, byMonth, days, guides, lastMonths, plural, ringDash, top, wholeMoney } from '@/lib/charts';
 
 const NOW = new Date('2026-12-17T12:00:00Z');
 
@@ -41,5 +41,56 @@ describe('chart figures', () => {
     expect(wholeMoney(24300.4, 'EUR')).toBe('EUR 24,300');
     expect(plural(1, 'order', 'orders')).toBe('1 order');
     expect(plural(3, 'order', 'orders')).toBe('3 orders');
+  });
+});
+
+describe('chart guides', () => {
+  it('averages the finished columns from the first one with anything, leaving out the running one', () => {
+    // two empty months before the start, then 4, 6, 8; this month (2 so far) is left out
+    const g = guides([0, 0, 4, 6, 8, 2], 2);
+    expect(g.average).toBe(6);
+    expect(g.trend).toEqual([]);   // three finished months: too few for a curve
+  });
+
+  it('has nothing to show before the first record, or with no finished column', () => {
+    expect(guides([0, 0, 0], -1)).toEqual({ average: null, trend: [] });
+    expect(guides([5], 0)).toEqual({ average: null, trend: [] });
+  });
+
+  it('fits a curve that bends up when growth speeds up', () => {
+    // y = x² over finished months 0..5, then a running month
+    const g = guides([0, 1, 4, 9, 16, 25, 3], 0);
+    const at = (x: number) => g.trend.find((p) => p.x === x)!.y;
+    expect(g.trend).toHaveLength(21);   // 0 to 5, every quarter
+    expect(at(0)).toBeCloseTo(0);
+    expect(at(3)).toBeCloseTo(9);
+    expect(at(5)).toBeCloseTo(25);
+    expect(at(2.5)).toBeCloseTo(6.25);
+  });
+
+  it('runs straight when growth is steady, and never below 0', () => {
+    const steady = guides([2, 4, 6, 8, 10, 1], 0);
+    expect(steady.trend.find((p) => p.x === 1.5)!.y).toBeCloseTo(5);
+    const falling = guides([9, 4, 1, 0, 0, 0, 0], 0);
+    expect(Math.min(...falling.trend.map((p) => p.y))).toBeGreaterThanOrEqual(0);
+  });
+
+  it('writes an average short', () => {
+    expect(averageText(6.25)).toBe('6.3');
+    expect(averageText(0.47)).toBe('0.5');
+    expect(averageText(2)).toBe('2');
+    expect(averageText(12.4)).toBe('12');
+  });
+});
+
+describe('progress ring', () => {
+  it('shortens a part by its round ends, so it looks exactly as long as its share', () => {
+    expect(ringDash(100, 300, 20)).toEqual({ full: false, dash: 80, offset: -10, start: 10 });
+  });
+
+  it('draws a short part as a dot, a whole ring without ends, and nothing for none', () => {
+    expect(ringDash(8, 300, 20)).toEqual({ full: false, dash: 0.01, offset: -4, start: 4 });
+    expect(ringDash(300, 300, 20)).toEqual({ full: true });
+    expect(ringDash(0, 300, 20)).toBeNull();
   });
 });

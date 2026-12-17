@@ -3,10 +3,10 @@ import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
 import { requireStaff } from '@/lib/auth/session';
 import { countryName } from '@/lib/inquiry/countries';
-import { byCurrency, byMonth, lastMonths, plural, top, wholeMoney } from '@/lib/charts';
+import { byCurrency, byMonth, guides, lastMonths, plural, top, wholeMoney } from '@/lib/charts';
 import { Flash, day, type SP } from '../ui';
 import { LiveSearch } from '../live-search';
-import { Bars, ChartCard, ChartTable, Columns } from '../charts';
+import { Bars, ChartCard, ChartTable, Columns, GuideLegend } from '../charts';
 
 const TOP = 6;   // customers listed under Top customers
 
@@ -32,6 +32,9 @@ export default async function Customers({ searchParams }: { searchParams: SP }) 
   ]);
   const perMonth = byMonth(months, companies, (c) => c.at);
   const joined = perMonth.reduce((n, l) => n + l.length, 0);
+  // the average and the trend count from the month of the first customer company, never this month (still running)
+  const first = companies.length ? new Date(Math.min(...companies.map((c) => c.at.getTime()))) : null;
+  const trend = guides(perMonth.map((l) => l.length), first ? months.findIndex((m) => m.end > first) : -1);
   // per company: its orders and their value in each currency
   const buys = new Map<string, { n: number; value: { currency: string; total: string }[] }>();
   for (const o of ordered) {
@@ -56,12 +59,16 @@ export default async function Customers({ searchParams }: { searchParams: SP }) 
       <Flash sp={sp} />
       {/* the charts show from the first day: empty, they say so */}
       <div className="ch-row ch-row--customers">
-          <ChartCard title="New customers per month" className="ch-card--wide" figure={companies.length}
+        {/* the graph over time on the left, the other cards stacked on the right (as on the dashboard) */}
+        <div className="ch-main">
+          <ChartCard title="New customers per month" figure={companies.length} aside={<GuideLegend guides={trend} per="a month" />}
             sub={<>customer {companies.length === 1 ? 'company' : 'companies'} · {joined} new in the last 12 months</>}
             table={<ChartTable head={['Month', 'New customer companies']} rows={months.map((m, i) => [m.long, perMonth[i].length])} />}>
-            <Columns unit={['new company', 'new companies']} label={`New customer companies per month, ${months[0].long} to ${months[11].long}: ${perMonth.map((l, i) => `${months[i].short} ${l.length}`).join(', ')}.`}
+            <Columns unit={['new company', 'new companies']} guides={trend} per="a month" label={`New customer companies per month, ${months[0].long} to ${months[11].long}: ${perMonth.map((l, i) => `${months[i].short} ${l.length}`).join(', ')}.`}
               cols={months.map((m, i) => ({ short: m.short, long: m.long, value: perMonth[i].length, lines: perMonth[i].slice(0, 3).map((c) => c.name).concat(perMonth[i].length > 3 ? [`and ${perMonth[i].length - 3} more`] : []) }))} />
           </ChartCard>
+        </div>
+        <div className="ch-side">
           <ChartCard title="From inquiry to order" figure={`${companies.length ? Math.round((buys.size / companies.length) * 100) : 0}%`} sub={<>of customers have ordered · {plural(accounts.length, 'has', 'have')} an account</>}>
             <Bars label="Customer companies at each step, from first inquiry to a repeat order" rows={steps.map((st, i) => ({ ...st, accent: i === steps.length - 1 && st.value > 0 }))} />
             {countries.rows.length ? (
@@ -84,6 +91,7 @@ export default async function Customers({ searchParams }: { searchParams: SP }) 
             ) : <p className="ch-note">No orders yet. Customers appear here once they order.</p>}
           </ChartCard>
         </div>
+      </div>
       <LiveSearch><div className="field"><label htmlFor="q">Company name</label><input id="q" name="q" defaultValue={sp.q} /></div><button className="btn btn--primary" type="submit">Search</button></LiveSearch>
       <div className="table-wrap"><table className="data"><thead><tr><th>Company</th><th>Country</th><th>Accounts</th><th>Inquiries</th><th>Orders</th><th>Since</th></tr></thead><tbody>
         {rows.map(({ c, users, inquiries, orders }) => <tr key={c.id}><td><a className="link" href={`/admin/customers/${c.id}`}>{c.name}</a></td><td>{countryName(c.country)}</td><td>{users}</td><td>{inquiries}</td><td>{orders}</td><td>{day(c.createdAt)}</td></tr>)}

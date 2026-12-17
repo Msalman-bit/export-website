@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/auth/session';
 import { can } from '@/lib/auth/rbac';
 import { STATUS_LABEL } from '@/lib/status';
 import { RANGES, RANGE_KEYS, axisLabels, buildChart, change, duration, median, periodStart, readRange, waited, type RangeKey } from '@/lib/dashboard';
+import { averageText } from '@/lib/charts';
 import { startInquiryReview } from './actions';
 import { DashTabs } from './dash-tabs';
 import { Flash, fmt, money, type SP } from './ui';
@@ -52,7 +53,9 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
     return `/admin${q.size ? `?${q}` : ''}${hash}`;
   };
 
-  const [recent, byStatus, newAt, newest, [drafts], draftList, firstLooks, [ordered], events, latest, review] = await Promise.all([
+  const [[{ first }], recent, byStatus, newAt, newest, [drafts], draftList, firstLooks, [ordered], events, latest, review] = await Promise.all([
+    // when the first inquiry ever came: the chart's average counts from there
+    when<{ first: Date | null }[]>(see.inquiries, () => db.select({ first: sql<Date | null>`min(${s.inquiries.createdAt})`.mapWith(s.inquiries.createdAt) }).from(s.inquiries), [{ first: null }]),
     // this period's inquiries and the period before's, for the number, its change, the chart and the figures
     when(see.inquiries, () => db.select({ at: s.inquiries.createdAt, status: s.inquiries.status, type: s.inquiries.type }).from(s.inquiries).where(gte(s.inquiries.createdAt, periodStart(range, now, 2))), []),
     when(see.inquiries, () => db.select({ status: s.inquiries.status, n: count }).from(s.inquiries).groupBy(s.inquiries.status), []),
@@ -101,7 +104,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
 
   // the period: its number, the change on the period before, the chart, and its figures
   const inPeriod = recent.filter((i) => i.at >= since);
-  const chart = buildChart(range, now, recent.map((i) => ({ at: i.at, isNew: i.status === 'new' })), MAX_ROWS);
+  const chart = buildChart(range, now, recent.map((i) => ({ at: i.at, isNew: i.status === 'new' })), MAX_ROWS, first);
   const delta = change(chart.inPeriod, chart.before);
   const n = chart.columns.length;
   const ofType = (...types: string[]) => inPeriod.filter((i) => types.includes(i.type)).length;
@@ -141,6 +144,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
                   {see.inquiries ? (
                     <ul className="dash-legend" aria-hidden="true">
                       <li><i />Received</li><li><i className="is-new" />Still new</li>
+                      {chart.average ? <li><i className="is-avg" />Average {averageText(chart.average)} {r.unit === 'hour' ? 'an hour' : 'a day'}</li> : null}
                       {chart.perDot > 1 ? <li>1 dot = {chart.perDot}</li> : null}
                     </ul>
                   ) : <span className="dash-note">{r.since}</span>}
@@ -156,7 +160,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
                     {/* one column a day (an hour over 24 hours), one dot an inquiry from the bottom; hover or tap a column for its count */}
                     <div className="dash-chart">
                       <div className="dash-plot" style={{ '--rows': chart.rows } as React.CSSProperties} role="img"
-                        aria-label={`Inquiries received, ${r.since.toLowerCase()}: ${chart.inPeriod}, of which ${chart.freshInPeriod} still new${chart.peak ? `. ${chart.peak.text}` : ''}.`}>
+                        aria-label={`Inquiries received, ${r.since.toLowerCase()}: ${chart.inPeriod}, of which ${chart.freshInPeriod} still new${chart.peak ? `. ${chart.peak.text}` : ''}${chart.average ? `. Average ${averageText(chart.average)} ${r.unit === 'hour' ? 'an hour' : 'a day'}` : ''}.`}>
                         {chart.peak ? (
                           <span className={`dash-peak${chart.peak.column < n * 0.25 ? ' is-start' : chart.peak.column > n * 0.75 ? ' is-end' : ''}`} style={{ left: pct(chart.peak.column, n) }}>{chart.peak.text}</span>
                         ) : null}
@@ -166,9 +170,11 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
                             <span className="dash-tip"><strong>{plural(c.total, 'inquiry', 'inquiries')}</strong>{c.label}{c.fresh ? ` · ${c.fresh} still new` : ''}</span>
                           </span>
                         ))}
+                        {/* the average of the finished days (hours), a dashed line at its height in dots */}
+                        {chart.average ? <i className="dash-avg" aria-hidden="true" style={{ '--avg': chart.average / chart.perDot } as React.CSSProperties} /> : null}
                       </div>
                       <div className="dash-axis" aria-hidden="true">
-                        {axisLabels(range, now).map((l) => <span key={l.column} className={l.column === n - 1 ? 'is-now' : l.column === 0 ? 'is-first' : undefined} style={{ left: pct(l.column, n) }}>{l.text}</span>)}
+                        {axisLabels(range, now).map((text) => <span key={text}>{text}</span>)}
                       </div>
                     </div>
                   </div>

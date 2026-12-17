@@ -2,6 +2,8 @@
    tested on their own (tests/unit/dashboard.test.ts). 24 hours runs back from now, an hour a column; 7 and 30 days are
    whole days (UTC, as every date in the admin), the last column today. */
 
+import { guides } from '@/lib/charts';
+
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
@@ -42,11 +44,14 @@ export type Chart = {
   columns: Column[]; rows: number; perDot: number; inPeriod: number; freshInPeriod: number; before: number;
   /** The busiest column, when one stands out (two or more inquiries). */
   peak: { column: number; text: string } | null;
+  /** Inquiries per finished column (lib/charts.ts, guides), from the column of the first inquiry ever; null before any. */
+  average: number | null;
 };
 
 /** Sorts inquiries into the chart's columns and counts the period before. The chart is as tall as its fullest column
-    (at least 4 rows, at most `maxRows`): past that, one dot stands for several inquiries (perDot). */
-export function buildChart(range: RangeKey, now: Date, items: { at: Date; isNew: boolean }[], maxRows = 6): Chart {
+    (at least 4 rows, at most `maxRows`): past that, one dot stands for several inquiries (perDot). `first` is when the
+    first inquiry ever came: the average counts from its column (or the first, when it came earlier). */
+export function buildChart(range: RangeKey, now: Date, items: { at: Date; isNew: boolean }[], maxRows = 6, first: Date | null = null): Chart {
   const r = RANGES[range];
   const step = span(range);
   const start = periodStart(range, now).getTime();
@@ -71,20 +76,22 @@ export function buildChart(range: RangeKey, now: Date, items: { at: Date; isNew:
     const column = columns.map((c) => c.total).lastIndexOf(max);
     peak = { column, text: `Busiest ${r.unit === 'hour' ? 'hour' : 'day'} · ${columns[column].label} · ${max}` };
   }
+  const from = first ? Math.max(0, Math.floor((first.getTime() - start) / step)) : -1;
   return {
     columns, perDot, before, peak,
+    average: guides(columns.map((c) => c.total), from).average,
     rows: Math.max(4, Math.ceil(max / perDot)),
     inPeriod: columns.reduce((n, c) => n + c.total, 0),
     freshInPeriod: columns.reduce((n, c) => n + c.fresh, 0),
   };
 }
 
-/** The few words under the chart, each at its column; the last is "Today" (or "Now" over 24 hours). */
-export function axisLabels(range: RangeKey, now: Date): { column: number; text: string }[] {
-  const at = range === '24h' ? [0, 6, 12, 18] : range === '7d' ? [0, 3] : [0, 7, 14, 21];
-  const last = RANGES[range].columns - 1;
-  return at.map((column) => ({ column, text: range === '24h' ? `${last + 1 - column} h ago` : columnLabel(range, now, column) }))
-    .concat({ column: last, text: range === '24h' ? 'Now' : 'Today' });
+/** Three words under the chart, spread so the two gaps between them are equal: the start at the left edge, the middle
+    of the period, and "Today" (or "Now" over 24 hours) at the right edge. Each column also names itself on hover. */
+export function axisLabels(range: RangeKey, now: Date): string[] {
+  const n = RANGES[range].columns;
+  if (range === '24h') return [`${n} h ago`, `${n / 2} h ago`, 'Now'];
+  return [columnLabel(range, now, 0), columnLabel(range, now, Math.floor((n - 1) / 2)), 'Today'];
 }
 
 /** How long something has waited: "12 min", "3 h", "2 d". */
