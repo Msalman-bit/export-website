@@ -1,31 +1,33 @@
-import { and, asc, desc, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
 import { requireStaff } from '@/lib/auth/session';
 import { can } from '@/lib/auth/rbac';
 import { STATUS_LABEL } from '@/lib/status';
-import { RANGES, RANGE_KEYS, axisLabels, buildChart, change, periodStart, readRange, waited, type RangeKey } from '@/lib/dashboard';
+import { RANGES, RANGE_KEYS, axisLabels, buildChart, change, duration, median, periodStart, readRange, waited, type RangeKey } from '@/lib/dashboard';
 import { startInquiryReview } from './actions';
 import { DashTabs } from './dash-tabs';
 import { Flash, fmt, money, type SP } from './ui';
 
-/* The dashboard: what is waiting on the team first (Needs you), then the inquiries of the chosen period as one big
-   number and a dot chart (one dot per inquiry; lime while it is still new), then the latest inquiries and the pages
-   still to review before launch. Each part shows only to a role that may open what it lists. */
+/* The dashboard: the latest inquiries under status tabs, what is waiting on the team (Needs you), the inquiries of the
+   chosen period as one big number beside a small dot chart (one dot per inquiry; lime while still new) with the
+   figures that matter under it, and the pages still to review before launch. Each part shows only to a role that may
+   open what it lists. */
 
 const TYPE_LABEL: Record<string, string> = {
   quote: 'Quotation request', sample: 'Sample request', distributor: 'Distributor application', partnership: 'Partnership inquiry', contact: 'Message',
 };
-const QUEUE = 5;                               // cards in Needs you; the rest behind "more"
-const TODO = 5;                                // pages listed under Before launch
-const ROWS = 6;                                // dots a chart column holds
-const W = 600, X0 = 8, BASE = 124, DY = 19;    // the chart's drawing, in its own units
+const QUEUE = 5;        // cards in Needs you; the rest behind "more"
+const TODO = 5;         // pages listed under Before launch
+const MAX_ROWS = 6;     // dots a chart column holds before one dot stands for several inquiries
+const DAY_MS = 86_400_000;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const count = sql<number>`count(*)::int`;
 const when = <T,>(ok: boolean, q: () => Promise<T>, otherwise: T): Promise<T> => (ok ? q() : Promise.resolve(otherwise));
 const dayMonth = (d: Date, now: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getUTCFullYear() !== now.getUTCFullYear() ? { year: 'numeric' } : {}), timeZone: 'UTC' });
 const longDate = (d: Date) => `${d.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })} ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`;
+const pct = (i: number, n: number) => `${(((i + 0.5) / n) * 100).toFixed(2)}%`;   // the middle of column i of n
 
 export default async function Dashboard({ searchParams }: { searchParams: SP }) {
   const u = await requireStaff();
@@ -35,11 +37,9 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const r = RANGES[range];
   const now = new Date();
   const since = periodStart(range, now);
-  const dayAgo = new Date(now.getTime() - 86_400_000);
   const see = {
     inquiries: can(u.role, 'inquiries.read'), review: can(u.role, 'inquiries.write'), quotations: can(u.role, 'quotations.write'),
-    orders: can(u.role, 'orders.read'), customers: can(u.role, 'customers.read'), analytics: can(u.role, 'analytics.read'),
-    content: can(u.role, 'content.write'), facts: can(u.role, 'facts.write'), catalogue: can(u.role, 'catalogue.write'),
+    analytics: can(u.role, 'analytics.read'), content: can(u.role, 'content.write'), facts: can(u.role, 'facts.write'), catalogue: can(u.role, 'catalogue.write'),
   };
 
   // the status tabs over the inquiry list (?status=), and the address of any tab or period with the other kept
@@ -52,17 +52,22 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
     return `/admin${q.size ? `?${q}` : ''}${hash}`;
   };
 
-  const [forChart, byStatus, [stale], newest, [drafts], draftList, [orders], [customers], events, latest, review] = await Promise.all([
-    when(see.inquiries, () => db.select({ at: s.inquiries.createdAt, status: s.inquiries.status }).from(s.inquiries).where(gte(s.inquiries.createdAt, periodStart(range, now, 2))), []),
+  const [recent, byStatus, newAt, newest, [drafts], draftList, firstLooks, [ordered], events, latest, review] = await Promise.all([
+    // this period's inquiries and the period before's, for the number, its change, the chart and the figures
+    when(see.inquiries, () => db.select({ at: s.inquiries.createdAt, status: s.inquiries.status, type: s.inquiries.type }).from(s.inquiries).where(gte(s.inquiries.createdAt, periodStart(range, now, 2))), []),
     when(see.inquiries, () => db.select({ status: s.inquiries.status, n: count }).from(s.inquiries).groupBy(s.inquiries.status), []),
-    when(see.inquiries, () => db.select({ n: count }).from(s.inquiries).where(and(eq(s.inquiries.status, 'new'), lt(s.inquiries.createdAt, dayAgo))), [{ n: 0 }]),
+    when(see.inquiries, () => db.select({ at: s.inquiries.createdAt }).from(s.inquiries).where(eq(s.inquiries.status, 'new')), []),
     when(see.inquiries, () => db.select({ id: s.inquiries.id, reference: s.inquiries.reference, type: s.inquiries.type, company: s.inquiries.companyName, country: s.inquiries.country, at: s.inquiries.createdAt })
       .from(s.inquiries).where(eq(s.inquiries.status, 'new')).orderBy(asc(s.inquiries.createdAt)).limit(QUEUE), []),
     when(see.quotations, () => db.select({ n: count }).from(s.quotations).where(eq(s.quotations.status, 'draft')), [{ n: 0 }]),
     when(see.quotations, () => db.select({ id: s.quotations.id, number: s.quotations.number, total: s.quotations.total, currency: s.quotations.currency, at: s.quotations.createdAt, inquiryId: s.quotations.inquiryId, company: s.inquiries.companyName })
       .from(s.quotations).innerJoin(s.inquiries, eq(s.inquiries.id, s.quotations.inquiryId)).where(eq(s.quotations.status, 'draft')).orderBy(asc(s.quotations.createdAt)).limit(QUEUE), []),
-    when(see.orders, () => db.select({ n: count }).from(s.orders).where(ne(s.orders.status, 'completed')), [{ n: 0 }]),
-    when(see.customers, () => db.select({ n: count }).from(s.companies), [{ n: 0 }]),
+    // when each of this period's inquiries was first moved on from New inquiry (its first status change)
+    when(see.inquiries, () => db.select({ at: s.inquiries.createdAt, first: sql<Date>`min(${s.inquiryEvents.createdAt})`.mapWith(s.inquiryEvents.createdAt) }).from(s.inquiryEvents)
+      .innerJoin(s.inquiries, eq(s.inquiries.id, s.inquiryEvents.inquiryId))
+      .where(and(eq(s.inquiryEvents.kind, 'status'), gte(s.inquiries.createdAt, since))).groupBy(s.inquiries.id, s.inquiries.createdAt), []),
+    when(see.inquiries, () => db.select({ n: sql<number>`count(distinct ${s.orders.inquiryId})::int` }).from(s.orders)
+      .innerJoin(s.inquiries, eq(s.inquiries.id, s.orders.inquiryId)).where(gte(s.inquiries.createdAt, since)), [{ n: 0 }]),
     when(see.analytics, () => db.select({ name: s.events.name, n: count }).from(s.events).where(gte(s.events.createdAt, since)).groupBy(s.events.name), []),
     when(see.inquiries, () => db.select().from(s.inquiries).where(tab ? eq(s.inquiries.status, tab) : undefined).orderBy(desc(s.inquiries.createdAt)).limit(7), []),
     when(see.content, () => db.select({ title: s.pages.title, id: s.pages.id, note: s.pages.reviewNote, status: s.pages.status }).from(s.pages).where(eq(s.pages.needsReview, true)), []),
@@ -74,12 +79,11 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const ev = Object.fromEntries(events.map((e) => [e.name, e.n]));
   const perStatus: Record<string, number> = Object.fromEntries(byStatus.map((b) => [b.status, b.n]));
   const all = { n: byStatus.reduce((n, b) => n + b.n, 0) };
-  const open = { n: all.n - (perStatus.completed ?? 0) };
   const fresh = { n: perStatus.new ?? 0 };
   // a tab for each status that has inquiries (and the one chosen), in the order they move through
   const tabs = s.INQUIRY_STATUSES.filter((st) => perStatus[st] || st === tab);
 
-  // Needs you: new inquiries and quotations not sent yet, the longest waiting first
+  // Needs you: new inquiries and quotations not sent yet, the longest waiting first; how long new ones wait
   const queue = [
     ...newest.map((i) => ({
       key: i.id, at: i.at, ref: i.reference, href: `/admin/inquiries/${i.id}`, inquiryId: i.id, quiet: false,
@@ -92,17 +96,24 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
     })),
   ].sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, QUEUE);
   const waiting = fresh.n + drafts.n;
+  const ages = newAt.map((i) => now.getTime() - i.at.getTime());
+  const stale = ages.filter((a) => a > DAY_MS).length;
 
-  const chart = buildChart(range, now, forChart.map((i) => ({ at: i.at, isNew: i.status === 'new' })), ROWS);
-  const step = (W - 2 * X0) / (chart.columns.length - 1);
-  const x = (i: number) => X0 + i * step;
+  // the period: its number, the change on the period before, the chart, and its figures
+  const inPeriod = recent.filter((i) => i.at >= since);
+  const chart = buildChart(range, now, recent.map((i) => ({ at: i.at, isNew: i.status === 'new' })), MAX_ROWS);
   const delta = change(chart.inPeriod, chart.before);
-
-  const stats: [string, number][] = [];
-  if (see.inquiries) stats.push(['Open inquiries', open.n]);
-  if (see.orders) stats.push(['Orders in progress', orders.n]);
-  if (see.customers) stats.push(['Customer companies', customers.n]);
-  if (see.analytics) stats.push(['Product views', ev.product_view ?? 0], ['Quotation and sample requests', (ev.quote_submitted ?? 0) + (ev.sample_requested ?? 0)]);
+  const n = chart.columns.length;
+  const ofType = (...types: string[]) => inPeriod.filter((i) => types.includes(i.type)).length;
+  const toReview = median(firstLooks.map((f) => f.first.getTime() - f.at.getTime()));
+  const stats: [string, string | number][] = [];
+  if (see.inquiries) {
+    stats.push(['Quotation requests', ofType('quote')], ['Sample requests', ofType('sample')]);
+    const other = ofType('distributor', 'partnership', 'contact');
+    if (other) stats.push(['Other messages', other]);
+    stats.push(['Typical time to review', toReview === null ? '–' : duration(toReview)], ['Became orders', ordered.n]);
+  }
+  if (see.analytics) stats.push(['Product views', ev.product_view ?? 0]);
 
   return (
     <div className="dash">
@@ -143,6 +154,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
               </ul>
             ) : <p className="dash-empty">Nothing is waiting. New inquiries appear here first.</p>}
             {waiting > queue.length ? <a className="link t-small" href="/admin/inquiries?status=new">{plural(waiting - queue.length, 'more', 'more')} waiting</a> : null}
+            {ages.length ? <p className="dash-foot">New inquiries wait {duration(ages.reduce((a, b) => a + b, 0) / ages.length)} on average · the longest {duration(Math.max(...ages))}</p> : null}
           </section>
         ) : null}
 
@@ -150,38 +162,57 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
           <section className="dash-card dash-pulse" aria-labelledby="pulse-title">
             <div className="dash-card__head">
               <h2 id="pulse-title">{see.inquiries ? 'Inquiries' : 'Figures'}</h2>
-              {see.inquiries ? <ul className="dash-legend" aria-hidden="true"><li><i />Received</li><li><i className="is-new" />Still new</li></ul> : <span className="t-small muted">{r.since}</span>}
-            </div>
-            <div className="dash-pulse__body">
               {see.inquiries ? (
-                <div className="dash-big">
-                  <span className="dash-big__label">{r.since}</span>
-                  <strong className="dash-big__n">{chart.inPeriod}</strong>
-                  <span className="dash-big__delta">{delta ? <><span className="dash-chip">{delta}</span>on {r.before}</> : <>Same as {r.before}</>}</span>
-                </div>
-              ) : null}
-              <dl className="dash-stats">{stats.map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
+                <ul className="dash-legend" aria-hidden="true">
+                  <li><i />Received</li><li><i className="is-new" />Still new</li>
+                  {chart.perDot > 1 ? <li>1 dot = {chart.perDot}</li> : null}
+                </ul>
+              ) : <span className="dash-note">{r.since}</span>}
             </div>
             {see.inquiries ? (
-              <div className="dash-chart">
-                <svg viewBox={`0 0 ${W} ${BASE + 12}`} role="img" aria-label={`Inquiries received, ${r.since.toLowerCase()}: ${chart.inPeriod}, of which ${chart.freshInPeriod} still new.`}>
-                  {chart.columns.flatMap((c, i) => Array.from({ length: ROWS }, (_, row) => (
-                    row < c.dots
-                      ? <circle key={`${i}-${row}`} className={row < c.freshDots ? 'dot is-new' : 'dot'} cx={x(i).toFixed(1)} cy={BASE - row * DY} r="6" />
-                      : <circle key={`${i}-${row}`} className="grid" cx={x(i).toFixed(1)} cy={BASE - row * DY} r="1.6" />
-                  )))}
-                  <line className="now" x1={x(chart.columns.length - 1)} x2={x(chart.columns.length - 1)} y1="2" y2={BASE + 10} />
-                </svg>
-                <div className="dash-chart__axis" aria-hidden="true">
-                  {axisLabels(range, now).map((l) => <span key={l.column} className={l.text === 'Now' ? 'is-now' : undefined} style={{ left: `${((x(l.column) / W) * 100).toFixed(2)}%` }}>{l.text}</span>)}
+              <div className="dash-pulse__body">
+                <div className="dash-big">
+                  <span className="dash-big__label">Received · {r.since.toLowerCase()}</span>
+                  <strong className="dash-big__n">{chart.inPeriod}</strong>
+                  <span className="dash-big__delta">{delta ? <><span className={`dash-chip${delta.startsWith('+') ? '' : ' is-down'}`}>{delta}</span>on {r.before}</> : <>Same as {r.before}</>}</span>
+                  {chart.freshInPeriod ? <span className="dash-big__sub">{chart.freshInPeriod} of them still new</span> : null}
                 </div>
-                {chart.perDot > 1 ? <p className="dash-chart__note">One dot stands for {chart.perDot} inquiries.</p> : null}
+                {/* one column a day (an hour over 24 hours), one dot an inquiry from the bottom; hover or tap a column for its count */}
+                <div className="dash-chart">
+                  <div className="dash-plot" style={{ '--rows': chart.rows } as React.CSSProperties} role="img"
+                    aria-label={`Inquiries received, ${r.since.toLowerCase()}: ${chart.inPeriod}, of which ${chart.freshInPeriod} still new${chart.peak ? `. ${chart.peak.text}` : ''}.`}>
+                    {chart.peak ? (
+                      <span className={`dash-peak${chart.peak.column < n * 0.25 ? ' is-start' : chart.peak.column > n * 0.75 ? ' is-end' : ''}`} style={{ left: pct(chart.peak.column, n) }}>{chart.peak.text}</span>
+                    ) : null}
+                    {chart.columns.map((c, i) => (
+                      <span key={i} className={`dash-col${i === n - 1 ? ' is-now' : ''}${i < 3 ? ' is-start' : i > n - 4 ? ' is-end' : ''}`}>
+                        {c.dots ? Array.from({ length: c.dots }, (_, d) => <i key={d} className={d < c.freshDots ? 'is-new' : undefined} />) : <i className="is-empty" />}
+                        <span className="dash-tip"><strong>{plural(c.total, 'inquiry', 'inquiries')}</strong>{c.label}{c.fresh ? ` · ${c.fresh} still new` : ''}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="dash-axis" aria-hidden="true">
+                    {axisLabels(range, now).map((l) => <span key={l.column} className={l.column === n - 1 ? 'is-now' : l.column === 0 ? 'is-first' : undefined} style={{ left: pct(l.column, n) }}>{l.text}</span>)}
+                  </div>
+                </div>
               </div>
             ) : null}
-            {see.inquiries && stale.n ? (
-              <div className="dash-alert"><p><span><strong>{plural(stale.n, 'new inquiry', 'new inquiries')}</strong> {stale.n === 1 ? 'has' : 'have'} waited more than a day.</span></p><a className="btn btn--primary btn--sm" href="/admin/inquiries?status=new">{stale.n === 1 ? 'Open it' : 'Open them'} →</a></div>
+            <dl className="dash-stats">{stats.map(([label, v]) => <div key={label}><dt>{label}</dt><dd>{v}</dd></div>)}</dl>
+            {see.inquiries && stale ? (
+              <div className="dash-alert"><p><span><strong>{plural(stale, 'new inquiry', 'new inquiries')}</strong> {stale === 1 ? 'has' : 'have'} waited more than a day.</span></p><a className="btn btn--primary btn--sm" href="/admin/inquiries?status=new">{stale === 1 ? 'Open it' : 'Open them'} →</a></div>
             ) : null}
-            {can(u.role, 'analytics.reset') ? <p className="dash-note">Views and requests come from Analytics. <a className="link" href="/admin/analytics#reset">Reset the counts</a> (for example after testing, before launch).</p> : null}
+            <div className="dash-foot">
+              {see.inquiries && chart.inPeriod ? (
+                <details className="dash-days">
+                  <summary>Show as a table</summary>
+                  <table className="data">
+                    <thead><tr><th>{r.unit === 'hour' ? 'Hour' : 'Day'}</th><th>Received</th><th>Still new</th></tr></thead>
+                    <tbody>{chart.columns.map((c, i) => (c.total ? <tr key={i}><td>{c.label}</td><td>{c.total}</td><td>{c.fresh}</td></tr> : null))}</tbody>
+                  </table>
+                </details>
+              ) : null}
+              {can(u.role, 'analytics.reset') ? <span>Product views come from Analytics. <a className="link" href="/admin/analytics#reset">Reset the counts</a> (for example after testing, before launch).</span> : null}
+            </div>
           </section>
         ) : null}
 
@@ -200,13 +231,22 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
               </DashTabs>
             ) : null}
             {latest.length ? (
-              <div className="table-wrap"><table className="dash-list"><thead><tr><th>Reference</th><th>Company</th><th>Country</th><th>Received</th><th>Status</th></tr></thead><tbody>
-                {latest.map((i) => (
-                  <tr key={i.id}>
-                    <td><a className="link mono" href={`/admin/inquiries/${i.id}`}>{i.reference}</a></td><td>{i.companyName}</td><td className="muted">{i.country}</td>
-                    <td className="muted">{dayMonth(i.createdAt, now)}</td><td><span className={`dash-pill${i.status === 'new' ? ' is-new' : ''}`}>{STATUS_LABEL[i.status] ?? i.status}</span></td>
-                  </tr>
-                ))}
+              <div className="table-wrap"><table className="dash-list"><thead><tr><th>Inquiry</th><th>Progress</th><th>Status</th></tr></thead><tbody>
+                {latest.map((i) => {
+                  const stepNo = s.INQUIRY_STATUSES.indexOf(i.status) + 1;
+                  return (
+                    <tr key={i.id}>
+                      {/* the company (the link to the inquiry), and under it the reference, the country and the day it came */}
+                      <td><a className="dash-row" href={`/admin/inquiries/${i.id}`}>{i.companyName}</a>
+                        <span className="dash-row__sub"><span className="mono">{i.reference}</span>{i.country ? ` · ${i.country}` : ''} · {dayMonth(i.createdAt, now)}</span></td>
+                      {/* how far it has come: one mark per step from New inquiry to Completed */}
+                      <td><span className={`dash-steps${i.status === 'new' ? ' is-new' : ''}`} role="img" aria-label={`Step ${stepNo} of ${s.INQUIRY_STATUSES.length}`}>
+                        {s.INQUIRY_STATUSES.map((st, k) => <i key={st} className={k < stepNo ? 'is-done' : undefined} />)}
+                      </span></td>
+                      <td><span className={`dash-pill${i.status === 'new' ? ' is-new' : ''}`}>{STATUS_LABEL[i.status] ?? i.status}</span></td>
+                    </tr>
+                  );
+                })}
               </tbody></table></div>
             ) : <p className="dash-empty">{tab ? `No inquiries with the status “${STATUS_LABEL[tab]}” at the moment.` : 'No inquiries yet. They arrive here from the website’s quotation, sample and contact forms.'}</p>}
           </section>

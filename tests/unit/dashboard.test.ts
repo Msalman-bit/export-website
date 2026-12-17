@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisLabels, buildChart, change, periodStart, readRange, waited } from '@/lib/dashboard';
+import { axisLabels, buildChart, change, columnLabel, duration, median, periodStart, readRange, waited } from '@/lib/dashboard';
 
 const NOW = new Date('2026-12-17T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000);
@@ -13,53 +13,65 @@ describe('dashboard period', () => {
     expect(readRange('constructor')).toBe('30d');
   });
 
-  it('starts the period and the one before it the right length back', () => {
+  it('runs 24 hours back from now, and 7 and 30 days as whole days ending today', () => {
     expect(periodStart('24h', NOW).toISOString()).toBe('2026-12-16T12:00:00.000Z');
-    expect(periodStart('7d', NOW).toISOString()).toBe('2026-12-10T12:00:00.000Z');
-    expect(periodStart('30d', NOW, 2).toISOString()).toBe('2026-10-18T12:00:00.000Z');
+    expect(periodStart('24h', NOW, 2).toISOString()).toBe('2026-12-15T12:00:00.000Z');
+    expect(periodStart('7d', NOW).toISOString()).toBe('2026-12-11T00:00:00.000Z');
+    expect(periodStart('30d', NOW).toISOString()).toBe('2026-11-18T00:00:00.000Z');
+    expect(periodStart('30d', NOW, 2).toISOString()).toBe('2026-10-19T00:00:00.000Z');
+  });
+
+  it('names the columns', () => {
+    expect(columnLabel('30d', NOW, 29)).toBe('Today');
+    expect(columnLabel('30d', NOW, 0)).toBe('18 Nov');
+    expect(columnLabel('7d', NOW, 5)).toBe('16 Dec');
+    expect(columnLabel('24h', NOW, 23)).toBe('This hour');
+    expect(columnLabel('24h', NOW, 20)).toBe('3 h ago');
   });
 });
 
 describe('dashboard chart', () => {
-  it('puts each inquiry in its column and counts the period before apart', () => {
+  it('puts each inquiry in its day and counts the period before apart', () => {
     const c = buildChart('30d', NOW, [
-      { at: hoursAgo(1), isNew: true },        // today: the last column
-      { at: hoursAgo(30), isNew: false },      // yesterday
-      { at: hoursAgo(24 * 29 + 1), isNew: false }, // the first column
-      { at: hoursAgo(24 * 31), isNew: false },     // the 30 days before
-      { at: hoursAgo(24 * 61), isNew: false },     // older still: not counted
+      { at: hoursAgo(1), isNew: true },             // today
+      { at: hoursAgo(13), isNew: false },           // yesterday (16 Dec, 23:00)
+      { at: new Date('2026-11-18T00:30:00Z'), isNew: false }, // the first day
+      { at: new Date('2026-11-17T23:30:00Z'), isNew: false }, // the 30 days before
+      { at: hoursAgo(24 * 70), isNew: false },      // older still: not counted
       { at: new Date(NOW.getTime() + 60_000), isNew: true }, // a clock ahead: ignored
     ]);
     expect(c.columns).toHaveLength(30);
-    expect(c.columns[29]).toEqual({ total: 1, fresh: 1, dots: 1, freshDots: 1 });
+    expect(c.columns[29]).toEqual({ label: 'Today', total: 1, fresh: 1, dots: 1, freshDots: 1 });
     expect(c.columns[28].total).toBe(1);
     expect(c.columns[0].total).toBe(1);
-    expect(c.inPeriod).toBe(3);
-    expect(c.freshInPeriod).toBe(1);
-    expect(c.before).toBe(1);
-    expect(c.perDot).toBe(1);
+    expect(c).toMatchObject({ inPeriod: 3, freshInPeriod: 1, before: 1, perDot: 1, rows: 4, peak: null });
+  });
+
+  it('names the busiest day, the latest when two are level', () => {
+    const c = buildChart('7d', NOW, [
+      { at: new Date('2026-12-12T09:00:00Z'), isNew: false }, { at: new Date('2026-12-12T15:00:00Z'), isNew: false },
+      { at: new Date('2026-12-15T09:00:00Z'), isNew: true }, { at: new Date('2026-12-15T10:00:00Z'), isNew: false },
+    ]);
+    expect(c.columns).toHaveLength(7);
+    expect(c.peak).toEqual({ column: 4, text: 'Busiest day · 15 Dec · 2' });
   });
 
   it('lets one dot stand for several inquiries when a column would overflow', () => {
     const many = Array.from({ length: 13 }, (_, i) => ({ at: hoursAgo(0.5), isNew: i < 4 }));
     const c = buildChart('24h', NOW, many, 6);
     expect(c.perDot).toBe(3);
-    expect(c.columns[23]).toEqual({ total: 13, fresh: 4, dots: 5, freshDots: 2 });
+    expect(c.rows).toBe(5);
+    expect(c.columns[23]).toMatchObject({ total: 13, fresh: 4, dots: 5, freshDots: 2 });
+    expect(c.peak?.text).toBe('Busiest hour · This hour · 13');
   });
 
-  it('uses six-hour columns over 7 days', () => {
-    const c = buildChart('7d', NOW, [{ at: hoursAgo(5), isNew: false }, { at: hoursAgo(7), isNew: false }]);
-    expect(c.columns).toHaveLength(28);
-    expect(c.columns[27].total).toBe(1);
-    expect(c.columns[26].total).toBe(1);
-  });
-
-  it('labels the axis, ending at now', () => {
+  it('labels the axis, ending today (or now)', () => {
     expect(axisLabels('30d', NOW)).toEqual([
-      { column: 0, text: '18 Nov' }, { column: 7, text: '25 Nov' }, { column: 14, text: '2 Dec' }, { column: 21, text: '9 Dec' }, { column: 29, text: 'Now' },
+      { column: 0, text: '18 Nov' }, { column: 7, text: '25 Nov' }, { column: 14, text: '2 Dec' }, { column: 21, text: '9 Dec' }, { column: 29, text: 'Today' },
     ]);
-    expect(axisLabels('7d', NOW).at(-1)).toEqual({ column: 27, text: 'Now' });
-    expect(axisLabels('24h', NOW)[0]).toEqual({ column: 0, text: '24 h ago' });
+    expect(axisLabels('7d', NOW).map((l) => l.text)).toEqual(['11 Dec', '14 Dec', 'Today']);
+    expect(axisLabels('24h', NOW).at(0)).toEqual({ column: 0, text: '24 h ago' });
+    expect(axisLabels('24h', NOW).at(-1)).toEqual({ column: 23, text: 'Now' });
   });
 });
 
@@ -69,6 +81,13 @@ describe('dashboard words', () => {
     expect(waited(hoursAgo(0.5), NOW)).toBe('30 min');
     expect(waited(hoursAgo(3), NOW)).toBe('3 h');
     expect(waited(hoursAgo(49), NOW)).toBe('2 d');
+    expect(duration(90 * 60_000)).toBe('1 h');
+  });
+
+  it('finds the middle value', () => {
+    expect(median([])).toBeNull();
+    expect(median([5, 1, 3])).toBe(3);
+    expect(median([4, 1, 3, 2])).toBe(2.5);
   });
 
   it('shows the change on the period before', () => {

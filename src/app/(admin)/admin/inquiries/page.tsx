@@ -1,11 +1,17 @@
-import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
 import { requireStaff } from '@/lib/auth/session';
 import { STATUS_LABEL } from '@/lib/status';
 import { countryName } from '@/lib/inquiry/countries';
+import { byMonth, lastMonths, plural, top } from '@/lib/charts';
 import { Flash, Status, day, type SP } from '../ui';
 import { LiveSearch } from '../live-search';
+import { Bars, ChartCard, ChartTable, Columns } from '../charts';
+
+const ASKED: [s.InquiryType, string][] = [
+  ['quote', 'Quotation requests'], ['sample', 'Sample requests'], ['distributor', 'Distributor applications'], ['partnership', 'Partnership inquiries'], ['contact', 'Messages'],
+];
 
 export default async function Inquiries({ searchParams }: { searchParams: SP }) {
   await requireStaff('inquiries.read');
@@ -20,10 +26,47 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
   }).from(s.inquiries).where(where.length ? and(...where) : undefined).orderBy(desc(s.inquiries.createdAt)).limit(200);
   const counts = await db.select({ status: s.inquiries.status, n: sql<number>`count(*)::int` }).from(s.inquiries).groupBy(s.inquiries.status);
   const cn = Object.fromEntries(counts.map((c) => [c.status, c.n]));
+
+  // the charts: the last twelve months of inquiries (whatever the filter), and where every inquiry stands now
+  const months = lastMonths(new Date());
+  const year = await db.select({ at: s.inquiries.createdAt, type: s.inquiries.type, country: s.inquiries.country })
+    .from(s.inquiries).where(gte(s.inquiries.createdAt, months[0].start));
+  const perMonth = byMonth(months, year, (i) => i.at);
+  const ofType = (list: typeof year, t: string) => list.filter((i) => (t === 'other' ? !['quote', 'sample'].includes(i.type) : i.type === t)).length;
+  const mix = (list: typeof year) => ([[ofType(list, 'quote'), 'quotation request', 'quotation requests'], [ofType(list, 'sample'), 'sample request', 'sample requests'], [ofType(list, 'other'), 'other', 'other']] as const)
+    .filter(([n]) => n).map(([n, one, many]) => plural(n, one, many));
+  const total = counts.reduce((n, c) => n + c.n, 0);
+  const done = cn.completed ?? 0;
+  const byCountry = year.reduce<Record<string, number>>((m, i) => { const k = i.country ? countryName(i.country) : 'Not given'; m[k] = (m[k] ?? 0) + 1; return m; }, {});
+  const countries = top(Object.entries(byCountry), 5);
+
   return (
     <>
       <div className="admin-head"><h1>Inquiries</h1><a className="btn btn--secondary" href="/api/admin/export?table=inquiries">Export as CSV</a></div>
       <Flash sp={sp} />
+      {total ? (
+        <div className="ch-row ch-row--inquiries">
+          <ChartCard title="Inquiries per month" className="ch-card--wide" figure={perMonth[11].length}
+            sub={<>this month so far · {plural(year.length, 'inquiry', 'inquiries')} in the last 12 months</>}
+            table={<ChartTable head={['Month', 'Received', 'Quotation requests', 'Sample requests', 'Other']} rows={months.map((m, i) => [m.long, perMonth[i].length, ofType(perMonth[i], 'quote'), ofType(perMonth[i], 'sample'), ofType(perMonth[i], 'other')])} />}>
+            <Columns unit={['inquiry', 'inquiries']} label={`Inquiries received per month, ${months[0].long} to ${months[11].long}: ${perMonth.map((l, i) => `${months[i].short} ${l.length}`).join(', ')}.`}
+              cols={months.map((m, i) => ({ short: m.short, long: m.long, value: perMonth[i].length, lines: mix(perMonth[i]) }))} />
+          </ChartCard>
+          <ChartCard title="Where they stand" figure={total - done} sub={<>open · {done} completed</>}>
+            <Bars label="Inquiries at each step" rows={s.INQUIRY_STATUSES.map((st) => ({ label: STATUS_LABEL[st], value: cn[st] ?? 0, href: `/admin/inquiries?status=${st}`, accent: st === 'new' }))} />
+          </ChartCard>
+          <ChartCard title="What they ask for" aside={<span className="ch-aside">12 months</span>}>
+            <Bars label="Inquiries by kind, last 12 months" rows={ASKED.map(([t, label]) => ({ label, value: year.filter((i) => i.type === t).length, href: `/admin/inquiries?type=${t}` }))} />
+            {countries.rows.length ? (
+              <>
+                <h3 className="ch-sub">Where they come from</h3>
+                <Bars label="Inquiries by country, last 12 months" rows={countries.rows.map(([label, value]) => ({ label, value }))} />
+                {countries.rest ? <p className="ch-note">{plural(countries.rest, 'more', 'more')} from {plural(countries.others, 'other country', 'other countries')}</p> : null}
+              </>
+            ) : null}
+          </ChartCard>
+        </div>
+      ) : null}
       <LiveSearch>
         <div className="field"><label htmlFor="q">Search</label><input id="q" name="q" defaultValue={sp.q} placeholder="" /></div>
         <div className="field"><label htmlFor="status">Status</label>

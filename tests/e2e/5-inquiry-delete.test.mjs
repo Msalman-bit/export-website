@@ -144,7 +144,7 @@ test('an admin deletes an inquiry only with the confirmation and a fresh authent
   assert.match(dash.html, /<span class="nav-count"><span class="sr-only">, new: <\/span>\d+<\/span>/, 'the menu counts the new inquiries');
   const tabbed = (await get('/admin?status=new')).html;
   assert.match(tabbed, /<a href="\/admin\?status=new#inquiries" aria-current="true" class="is-new">New inquiry</, 'the New inquiry tab is chosen');
-  assert.match(tabbed, new RegExp(`>${B.reference}</a>`), 'and lists B');
+  assert.match(tabbed, new RegExp(`<span class="mono">${B.reference}</span>`), 'and lists B');
   r = await submit('/admin', dash.html, 'Start review', { id: bId });
   assert.match(r.location, new RegExp(`${B.path}\\?ok=Review started: ${B.reference} is now under review\\.`));
   assert.match((await get(B.path)).html, /class="pill-status">Under review</, 'B is under review');
@@ -207,9 +207,8 @@ test('an admin resets the analytics only with the confirmation and a fresh authe
   assert.deepEqual(await funnel(), { views: 0, adds: 0, samples: 0 });
   page = await get('/admin/analytics');
   assert.match(page.html, /Nothing to reset: every count is at zero\./);
-  const after = await get('/admin');   // the dashboard's figures, over its first period (30 days)
+  const after = await get('/admin');   // the dashboard's product views, over its first period (30 days)
   assert.match(after.html, /<dt>Product views<\/dt><dd>0<\/dd>/);
-  assert.match(after.html, /<dt>Quotation and sample requests<\/dt><dd>0<\/dd>/);
   // a second reset (the old form, sent again) finds nothing, before any code is read
   r = await submit('/admin/analytics', resetForm, 'Reset the analytics', { code: wrongCode() });
   assert.match(r.location, /ok=Nothing to reset: every count is already at zero\./, 'a second reset finds nothing');
