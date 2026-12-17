@@ -81,6 +81,9 @@ test('staff sign-in with two-factor, then quotation, order, production and shipm
     inq = await get(`/admin/inquiries/${id}`);
   }
   const lines = [...inq.html.matchAll(/name="l_desc" value="([^"]*)"/g)].length;
+  // a negative price, as someone editing the page could send, is refused and nothing is saved
+  r = await submit(`/admin/inquiries/${id}`, inq.html, 'Save the draft', { l_desc: ['Match football'], l_sku: ['MS-FB-MAT-001'], l_qty: ['500'], l_price: ['-11.40'] });
+  assert.match(decodeURIComponent(r.location ?? ''), /error=Line 1: the unit price must be a number from 0 to 1,000,000/, 'a negative unit price is refused');
   await submit(`/admin/inquiries/${id}`, inq.html, 'Save the draft', {
     l_desc: ['Match football, thermally bonded', 'Training bibs'], l_sku: ['MS-FB-MAT-001', 'MS-AC-BIB-001'], l_qty: ['500', '100'], l_price: ['11.40', '2.10'],
     shippingCost: '380', paymentTerms: '30% with order, 70% before shipment', incoterm: 'FOB Karachi', leadTime: '45 days from sample approval',

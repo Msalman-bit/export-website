@@ -8,7 +8,7 @@ import { and, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import QRCode from 'qrcode';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
-import { INQUIRY_STATUSES, ORDER_STATUSES, STAFF_ROLES, type InquiryStatus, type OrderStatus, type QuoteLine } from '@/lib/db/schema';
+import { INQUIRY_STATUSES, ORDER_STATUSES, STAFF_ROLES, type InquiryStatus, type OrderStatus } from '@/lib/db/schema';
 import { hashPassword, verifyPassword, dummyHash, passwordProblem, needsRehash } from '@/lib/auth/password';
 import { createSession, destroySession, destroyAllSessions, markMfaVerified, readSession, requireStaff } from '@/lib/auth/session';
 import { newTotpSecret, otpauthUri } from '@/lib/auth/totp';
@@ -24,6 +24,7 @@ import { sendEmail } from '@/lib/email/send';
 import { statusUpdate, quotationSent, messageNotice } from '@/lib/email/templates';
 import { documentNumber } from '@/lib/inquiry/reference';
 import { STATUS_LABEL } from '@/lib/status';
+import { readQuoteLines, readShipping, quoteTotal, readInvoiceAmount } from '@/lib/quote-input';
 import { slugify } from '@/lib/db/seed';
 import { LOCALES } from '@/lib/i18n/config';
 
@@ -173,21 +174,21 @@ export async function linkCompany(fd: FormData) {
     : `Created the company ${company.name}. The customer sees it after registering with ${inq.email}.${namesake ? ` Another company is also called ${inq.companyName}: it was not joined, because a company name alone does not show it is the same buyer.` : ''}`);
 }
 
-function readLines(fd: FormData): QuoteLine[] {
-  const desc = fd.getAll('l_desc').map(String), sku = fd.getAll('l_sku').map(String), qty = fd.getAll('l_qty').map(String), price = fd.getAll('l_price').map(String);
-  return desc.map((d, i) => ({ description: d.trim().slice(0, 200), sku: (sku[i] ?? '').trim().slice(0, 60), quantity: Math.max(0, Math.floor(Number(qty[i]) || 0)), unitPrice: (Number(String(price[i]).replace(',', '.')) || 0).toFixed(2) }))
-    .filter((l) => l.description && l.quantity > 0);
-}
-
 export async function saveQuotation(fd: FormData) {
   const { u, actor, db } = await staff('quotations.write');
   const inquiryId = str(fd, 'inquiryId'); const qid = str(fd, 'quotationId');
   const path = `/admin/inquiries/${inquiryId}`;
-  const lines = readLines(fd);
+  // quantities, prices and shipping are checked here (src/lib/quote-input.ts): a value out of range is refused with a
+  // message naming the line, never changed quietly
+  const read = readQuoteLines({ desc: fd.getAll('l_desc').map(String), sku: fd.getAll('l_sku').map(String), qty: fd.getAll('l_qty').map(String), price: fd.getAll('l_price').map(String) });
+  if ('error' in read) back(path, `${read.error} Nothing was saved.`, 'error');
+  const lines = read.lines;
   if (!lines.length) back(path, 'Add at least one line with a description and a quantity.', 'error');
   const currency = (['EUR', 'GBP', 'USD'].includes(str(fd, 'currency')) ? str(fd, 'currency') : 'EUR') as s.Currency;
-  const shipping = Number(str(fd, 'shippingCost').replace(',', '.')) || 0;
-  const total = lines.reduce((t, l) => t + Number(l.unitPrice) * l.quantity, 0) + shipping;
+  const shipping = readShipping(str(fd, 'shippingCost', 40));
+  if (typeof shipping !== 'number') back(path, `${shipping.error} Nothing was saved.`, 'error');
+  const total = quoteTotal(lines, shipping);
+  if (typeof total !== 'number') back(path, `${total.error} Nothing was saved.`, 'error');
   const values = {
     currency, lines, shippingCost: shipping.toFixed(2), total: total.toFixed(2), paymentTerms: str(fd, 'paymentTerms', 500),
     incoterm: str(fd, 'incoterm', 120), leadTime: str(fd, 'leadTime', 200), validUntil: str(fd, 'validUntil', 20), notes: str(fd, 'notes', 2000),
@@ -419,8 +420,8 @@ export async function addShipment(fd: FormData) {
 export async function addInvoice(fd: FormData) {
   const { actor, db } = await staff('orders.write');
   const orderId = str(fd, 'orderId');
-  const amount = Number(str(fd, 'amount').replace(',', '.'));
-  if (!(amount > 0)) back(`/admin/orders/${orderId}`, 'Write the invoice amount.', 'error');
+  const amount = readInvoiceAmount(str(fd, 'amount', 40));
+  if (typeof amount !== 'number') back(`/admin/orders/${orderId}`, amount.error, 'error');
   const [o] = await db.select().from(s.orders).where(eq(s.orders.id, orderId)).limit(1);
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.invoices);
   await db.insert(s.invoices).values({ orderId, number: documentNumber('INV', n + 1), amount: amount.toFixed(2), currency: o.currency, issuedAt: new Date().toISOString().slice(0, 10), dueAt: str(fd, 'dueAt', 20), notes: str(fd, 'notes', 1000) });
