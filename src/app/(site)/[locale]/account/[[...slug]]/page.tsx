@@ -11,6 +11,7 @@ import { STATUS_LABEL, ORDER_STEPS } from '@/lib/status';
 import { pic } from '@/lib/media';
 import { longDate } from '@/lib/text';
 import { confirmEmail, logout } from '../actions';
+import { confirmationKind } from '@/lib/auth/verify';
 import { RegisterForm, LoginForm, ForgotForm, ResetForm, ResendForm, CompanyForm, MessageForm } from '../forms';
 
 type Props = { params: Promise<{ locale: string; slug?: string[] }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -62,18 +63,30 @@ export default async function Account({ params, searchParams }: Props) {
 
   if (page === 'verify') {
     if (sub) {
-      // A GET only shows the button: mail scanners that open links must not use up the token.
-      const done = sp.done === '1', failed = sp.done === '0';
+      // A GET only shows the form: mail scanners that open links must not use up the token. Opened in a browser that
+      // is not signed in to the account, the form also asks for the account's password (src/lib/auth/verify.ts).
+      const kind = sp.done ? null : await confirmationKind(sub);
+      const done = sp.done === '1', failed = sp.done === '0' || kind === 'invalid';
+      const choose = kind === 'password';
       return (
         <PageShell locale={locale} crumbs={[]} close={null}>
           <div className="auth">
             <header className="page-head"><h1>{done ? 'Email confirmed' : failed ? 'This link has expired' : 'Confirm your email'}</h1>
-              <p>{done ? 'Your account is now active. Earlier requests sent from this address have been added to it.' : failed ? 'Sign in and ask for a new confirmation link' : 'Use the button below to open your customer account'}</p></header>
+              <p>{done ? 'Your account is now active. Earlier requests sent from this address have been added to it.' : failed ? 'Sign in and ask for a new confirmation link' : choose ? 'Choose the password for your customer account, then confirm. You can use the one you chose when registering.' : 'Use the button below to open your customer account'}</p></header>
             {done || failed ? (
               <div className="btn-row"><a className="btn btn--primary" href={`/${locale}/account`}>{done ? 'Open your account' : 'Sign in'}</a></div>
             ) : (
-              <form action={confirmEmail}>
+              <form action={confirmEmail} className="block">
                 <input type="hidden" name="locale" value={locale} /><input type="hidden" name="token" value={sub} />
+                {sp.error ? <p className="err" role="alert">{sp.error}</p> : null}
+                {choose ? (
+                  <>
+                    <div className="field"><label htmlFor="password">Password (12 characters or more, not only letters)</label>
+                      <input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required /></div>
+                    <div className="field"><label htmlFor="confirm">The password again</label>
+                      <input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={12} required /></div>
+                  </>
+                ) : null}
                 <div className="btn-row"><button className="btn btn--primary" type="submit">Confirm my email</button></div>
               </form>
             )}

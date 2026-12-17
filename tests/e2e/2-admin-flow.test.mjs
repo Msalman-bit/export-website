@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { signInWithCode } from './sign-in-code.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
@@ -56,10 +57,11 @@ test('staff sign-in with two-factor, then quotation, order, production and shipm
     fs.mkdirSync('.taste-skill', { recursive: true }); // a fresh copy has no such folder yet
     fs.writeFileSync(MFA_FILE, secret);
     r = await submit('/admin/mfa/setup', page.html, 'Turn on two-factor sign-in', { code: totp(secret) });
+    // the code just used opens no second session: the next test files wait for a new one (./sign-in-code.mjs)
+    fs.writeFileSync('.taste-skill/admin-signin-window.txt', String(Math.floor(Date.now() / 30000)));
   } else {
     secret = fs.readFileSync(MFA_FILE, 'utf8').trim();
-    page = await get('/admin/mfa');
-    r = await submit('/admin/mfa', page.html, 'Sign in', { code: totp(secret) });
+    await signInWithCode({ open: () => get('/admin/mfa'), send: (html, code) => submit('/admin/mfa', html, 'Sign in', { code }), code: () => totp(secret) });
   }
   const dash = await get('/admin');
   assert.equal(dash.status, 200, 'the dashboard opens after two-factor');

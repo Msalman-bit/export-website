@@ -2,11 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
-import { and, eq, gt, isNull, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
-import { hashPassword, verifyPassword, dummyHash, passwordProblem } from '@/lib/auth/password';
+import { hashPassword, verifyPassword, dummyHash, passwordProblem, needsRehash } from '@/lib/auth/password';
 import { createSession, destroySession, destroyAllSessions, readSession, requireCustomer } from '@/lib/auth/session';
 import { randomToken, sha256 } from '@/lib/security/crypto';
 import { rateLimit, LIMITS } from '@/lib/security/rate-limit';
@@ -17,6 +17,7 @@ import { siteUrl } from '@/lib/seo';
 import { audit, track } from '@/lib/audit';
 import { isKnownCountry, isOfferedCountry } from '@/lib/inquiry/countries';
 import { isLocale } from '@/lib/i18n/config';
+import { confirmationKind, consumeVerification } from '@/lib/auth/verify';
 
 /* Customer account actions. Server Actions are POST-only and Next.js checks their Origin against the
    host, which is the CSRF defence here; every input is validated again on the server. */
@@ -91,7 +92,10 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
     }
     return { message: 'The email address or password is incorrect.' };
   }
-  await db.update(s.users).set({ failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() }).where(eq(s.users.id, user.id));
+  await db.update(s.users).set({
+    failedLogins: 0, lockedUntil: null, lastLoginAt: new Date(),
+    ...(needsRehash(user.passwordHash) ? { passwordHash: await hashPassword(password) } : {}),
+  }).where(eq(s.users.id, user.id));
   await createSession(user.id, 'customer');
   await audit({ id: user.id, email: user.email }, 'customer.login', 'user', user.id);
   redirect(user.emailVerifiedAt ? `/${locale}/account` : `/${locale}/account/verify`);
@@ -112,39 +116,35 @@ export async function resendVerification(_: FormState, fd: FormData): Promise<Fo
   return { ok: true, message: 'A new confirmation link has been sent.' };
 }
 
-/** Called by the verification page: marks the email verified and attaches earlier inquiries sent from it. */
-export async function consumeVerification(token: string): Promise<boolean> {
-  const db = await getDb();
-  const [t] = await db.select().from(s.tokens).where(and(eq(s.tokens.tokenHash, sha256(token)), eq(s.tokens.purpose, 'verify'), isNull(s.tokens.usedAt), gt(s.tokens.expiresAt, new Date()))).limit(1);
-  if (!t) return false;
-  await db.update(s.tokens).set({ usedAt: new Date() }).where(eq(s.tokens.id, t.id));
-  const [user] = await db.update(s.users).set({ emailVerifiedAt: new Date() }).where(eq(s.users.id, t.userId)).returning();
-  if (!user?.companyId) return true;
-  // Sales may already have created the buyer's company from an inquiry sent from this (now verified)
-  // address: the buyer joins that company, and the empty one made at registration is removed.
-  const linked = await db.selectDistinct({ companyId: s.inquiries.companyId }).from(s.inquiries)
-    .where(and(eq(s.inquiries.email, user.email), isNotNull(s.inquiries.companyId)));
-  const target = linked.length === 1 ? linked[0].companyId : null;
-  if (target && target !== user.companyId) {
-    const fresh = user.companyId;
-    const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.inquiries).where(eq(s.inquiries.companyId, fresh));
-    const [{ m }] = await db.select({ m: sql<number>`count(*)::int` }).from(s.users).where(eq(s.users.companyId, fresh));
-    if (n === 0 && m === 1) {
-      await db.update(s.users).set({ companyId: target }).where(eq(s.users.id, user.id));
-      await db.update(s.customisations).set({ companyId: target }).where(eq(s.customisations.companyId, fresh));
-      await db.delete(s.companies).where(eq(s.companies.id, fresh));
-      user.companyId = target;
-    }
-  }
-  await db.update(s.inquiries).set({ companyId: user.companyId, userId: user.id }).where(and(eq(s.inquiries.email, user.email), isNull(s.inquiries.companyId)));
-  return true;
-}
-
+/* The button on the confirmation page (the link in "Confirm your email address"). In the browser signed in to the
+   account it only confirms; in any other browser the person also chooses the account's password, and every other
+   sign-in to the account ends, so someone who registered first with another person's address cannot keep the account
+   once its owner confirms it (src/lib/auth/verify.ts). */
 export async function confirmEmail(fd: FormData) {
   const locale = loc(fd);
   const token = String(fd.get('token') || '').slice(0, 100);
-  const ok = token ? await consumeVerification(token) : false;
-  redirect(`/${locale}/account/verify/${encodeURIComponent(token)}?done=${ok ? '1' : '0'}`);
+  const page = `/${locale}/account/verify/${encodeURIComponent(token)}`;
+  const kind = await confirmationKind(token);
+  if (kind === 'invalid') redirect(`${page}?done=0`);
+  const pw = String(fd.get('password') || '');
+  if (kind === 'password') {
+    const problem = passwordProblem(pw);
+    if (problem) redirect(`${page}?error=${encodeURIComponent(problem)}`);
+    if (pw !== String(fd.get('confirm') || '')) redirect(`${page}?error=${encodeURIComponent('The two passwords do not match.')}`);
+  }
+  const userId = await consumeVerification(token);
+  if (!userId) redirect(`${page}?done=0`);
+  if (kind === 'password') {
+    const db = await getDb();
+    const [user] = await db.update(s.users).set({ passwordHash: await hashPassword(pw), failedLogins: 0, lockedUntil: null })
+      .where(eq(s.users.id, userId)).returning({ id: s.users.id, email: s.users.email });
+    await destroyAllSessions(userId);
+    await createSession(userId, 'customer');
+    await audit(user ?? null, 'customer.email_confirmed', 'user', userId, { newPassword: true });
+  } else {
+    await audit(null, 'customer.email_confirmed', 'user', userId, { newPassword: false });
+  }
+  redirect(`${page}?done=1`);
 }
 
 export async function forgot(_: FormState, fd: FormData): Promise<FormState> {
@@ -152,6 +152,9 @@ export async function forgot(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get('email') || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { errors: { email: 'Enter your email address, for example name@club.com.' } };
   if (!rateLimit(`forgot:${await ipKey()}`, LIMITS.reset).ok) return { message: 'Too many requests. Try again in an hour.' };
+  // also per address, so nobody can fill one person's inbox with reset emails by asking from many connections; the
+  // answer below stays the same whether or not an account exists
+  if (!rateLimit(`forgot:${email}`, LIMITS.reset).ok) return { ok: true, message: 'If an account exists for that address, a reset link has been sent. It is valid for one hour.' };
   const db = await getDb();
   const [user] = await db.select().from(s.users).where(and(eq(s.users.email, email), eq(s.users.kind, 'customer'))).limit(1);
   if (user && !user.disabledAt) {
@@ -203,6 +206,7 @@ export async function updateCompany(_: FormState, fd: FormData): Promise<FormSta
 export async function sendCustomerMessage(_: FormState, fd: FormData): Promise<FormState> {
   const locale = loc(fd);
   const user = await requireCustomer(locale);
+  if (!rateLimit(`msg:${user.id}`, LIMITS.message).ok) return { message: 'You have sent many messages in the last hour. Please wait a little, or email the sales team.' };
   const body = String(fd.get('body') || '').trim();
   if (body.length < 2) return { errors: { body: 'Enter your message.' } };
   if (body.length > 4000) return { errors: { body: 'Keep the message under 4,000 characters.' } };

@@ -78,12 +78,14 @@ export async function requireCustomer(locale: string): Promise<SessionUser & { c
   return u as SessionUser & { companyId: string };
 }
 
-/** A staff member past the second factor, holding the permission; otherwise to sign-in or 403. */
-export async function requireStaff(permission?: Permission): Promise<SessionUser> {
+/** A staff member past the second factor, holding the permission; otherwise to sign-in or 403. Someone still on the
+    one-time password an administrator gave them is sent to choose their own first (`passwordPage`: that page itself). */
+export async function requireStaff(permission?: Permission, opts: { passwordPage?: boolean } = {}): Promise<SessionUser> {
   const u = await readSession('staff');
   if (!u) redirect('/admin/login');
   if (!u.mfaEnabledAt) redirect('/admin/mfa/setup');
   if (!u.session.mfaVerified) redirect('/admin/mfa');
+  if (u.mustChangePassword && !opts.passwordPage) redirect('/admin/password');
   if (permission && !can(u.role, permission)) redirect('/admin?denied=1');
   return u;
 }

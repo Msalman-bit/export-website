@@ -9,14 +9,19 @@ import type { Tx } from '@/lib/i18n/tx';
    With tx, each block (the text between two blank lines) is shown in the page's language when it has a translation;
    a block without one stays English and its elements say so (lang="en"), so a page can be part translated. */
 
+/** The only links page text may carry: https and mailto addresses, and the site's own paths (given the page's
+    language). Anything else (javascript:, data:, plain http) is shown as text, without a link. */
+function safeHref(url: string, locale: string): string | null {
+  return /^(https:\/\/|mailto:)/.test(url) ? url : url.startsWith('/') ? `/${locale}${url === '/' ? '' : url}` : null;
+}
+
 function inline(text: string, locale: string, key: string): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   const re = /\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0, m: RegExpExecArray | null, i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
-    const url = m[2];
-    const safe = /^(https:\/\/|mailto:)/.test(url) ? url : url.startsWith('/') ? `/${locale}${url === '/' ? '' : url}` : null;
+    const safe = safeHref(m[2], locale);
     out.push(safe ? <a key={`${key}-${i++}`} href={safe}>{m[1]}</a> : m[1]);
     last = m.index + m[0].length;
   }
@@ -50,8 +55,8 @@ export function RichText({ body, locale, headingLevel = 2, tx }: { body: string;
       if (line.startsWith('## ')) { flush(); out.push(<H key={`h${bi}-${out.length}`} lang={lang}>{line.slice(3)}</H>); }
       else if (cta) {
         flush();
-        const url = cta[2].startsWith('/') ? `/${locale}${cta[2]}` : cta[2];
-        out.push(<div className="btn-row" key={`c${bi}`}><a className="btn btn--primary" href={url} lang={lang}>{cta[1]}{cta[2] === '/inquiry' ? <QuoteIcon /> : null}</a></div>);
+        const url = safeHref(cta[2].trim(), locale);
+        if (url) out.push(<div className="btn-row" key={`c${bi}`}><a className="btn btn--primary" href={url} lang={lang}>{cta[1]}{cta[2] === '/inquiry' ? <QuoteIcon /> : null}</a></div>);
       } else if (line.startsWith('- ')) { if (para.length) flush(); list.push(line.slice(2)); }
       else { if (list.length) flush(); para.push(line); }
     }

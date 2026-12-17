@@ -21,7 +21,7 @@ const toCsv = (rows: Record<string, unknown>[]) => {
 
 export async function GET(req: Request) {
   const user = await readSession('staff');
-  if (!user?.session.mfaVerified || !can(user.role, 'export.data')) return new NextResponse('Not found', { status: 404 });
+  if (!user?.session.mfaVerified || user.mustChangePassword || !can(user.role, 'export.data')) return new NextResponse('Not found', { status: 404 });
   const table = new URL(req.url).searchParams.get('table') ?? '';
   const db = await getDb();
   let rows: Record<string, unknown>[];

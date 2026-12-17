@@ -53,6 +53,8 @@ export const users = pgTable('users', {
   lockedUntil: timestamp('locked_until', { withTimezone: true }),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
   disabledAt: timestamp('disabled_at', { withTimezone: true }),
+  // a staff account added by an administrator signs in first with a one-time password, then must choose its own
+  mustChangePassword: boolean('must_change_password').notNull().default(false),
   createdAt: created(),
 }, (t) => [uniqueIndex('users_email_kind').on(t.email, t.kind)]);
 

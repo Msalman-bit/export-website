@@ -11,6 +11,11 @@
 
 {$SITE_HOST} {
 	encode zstd gzip
+	# the largest request the site takes is an inquiry with five 10 MB files: anything far bigger is refused here,
+	# before the site reads it into memory
+	request_body {
+		max_size 64MB
+	}
 	reverse_proxy app:3000 {
 		# the visitor's address, for the site's rate limits: set here from the connection itself, never taken
 		# from headers a visitor could send (a forged address would let a bot get round the limits)

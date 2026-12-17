@@ -1,7 +1,7 @@
 'use client';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
-import { staffLogin, mfaConfirm } from './actions';
+import { staffLogin, mfaConfirm, createStaff, type CreateStaffState } from './actions';
 import { passkeyAddFinish, passkeyAddStart, passkeySignInFinish, passkeySignInStart, passkeyStepUpStart } from './passkey-actions';
 
 /** The staff sign-in: email and password (then the authenticator code), or a passkey. "Sign in with a passkey" is the
@@ -37,6 +37,29 @@ export function MfaForm({ label }: { label: string }) {
         <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required /></div>
       <div className="btn-row"><button className="btn btn--primary" type="submit" disabled={pending}>{label}</button></div>
       <p className={state.message ? 'err' : 'status-line'} role="status">{state.message ?? ''}</p>
+    </form>
+  );
+}
+
+/** Staff and roles > Add a staff member. The one-time password comes back to this form and is shown here once: it is
+    never put in the page's address, so it does not stay in the browser's history. */
+export function CreateStaffForm({ roles }: { roles: { value: string; label: string }[] }) {
+  const [state, action, pending] = useActionState(createStaff, {} as CreateStaffState);
+  return (
+    <form action={action} className="panel-box"><h2>Add a staff member</h2>
+      {state.password ? (
+        <div className="flash" role="status">
+          <p>Account created for {state.email}. Give them this one-time password in person or by phone, never by email:</p>
+          <p className="mono">{state.password}</p>
+          <p className="t-small">It is shown only now. At their first sign-in they set up two-factor sign-in, then choose their own password.</p>
+        </div>
+      ) : null}
+      {state.error ? <p className="flash flash--error" role="alert">{state.error}</p> : null}
+      <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" required /></div>
+      <div className="field"><label htmlFor="name">Name</label><input id="name" name="name" /></div>
+      <div className="field"><label htmlFor="role">Role</label><select id="role" name="role" defaultValue="sales">{roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}</select></div>
+      <p className="t-small">Administrators: everything. Sales managers: inquiries, quotations, customers, orders, shipping, exports. Content editors: catalogue, pages, articles, translations, proof. Production managers: production stages and shipping.</p>
+      <div><button className="btn btn--primary" type="submit" disabled={pending}>Create the account</button></div>
     </form>
   );
 }

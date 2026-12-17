@@ -3,11 +3,12 @@ import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
 import { readSession } from '@/lib/auth/session';
+import { can, type Permission } from '@/lib/auth/rbac';
 import { readStored } from '@/lib/security/upload';
 
 /* GET /media/:attachmentId: an uploaded file, served only to who may see it.
    media (product photographs and films) and published certificates: everyone; documents: by visibility;
-   inquiry and message attachments: staff, or the customer company they belong to. Always nosniff;
+   inquiry attachments: the customer company they belong to; staff only when their role covers the area. Always nosniff;
    anything but an image or a film is sent as a download. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,9 +17,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const [a] = await db.select().from(s.attachments).where(eq(s.attachments.id, id)).limit(1);
   if (!a) return new NextResponse('Not found', { status: 404 });
 
+  // staff see a file when their role covers the area it belongs to (an inquiry's artwork: inquiries; a certificate:
+  // certificates; documents, messages and saved designs: customers)
   const staff = await readSession('staff');
-  const isStaff = !!staff?.session.mfaVerified;
-  let allowed = isStaff || a.ownerType === 'media';
+  const area: Permission = a.ownerType === 'inquiry' ? 'inquiries.read' : a.ownerType === 'certificate' ? 'certificates.write' : 'customers.read';
+  const staffMay = !!staff?.session.mfaVerified && !staff.mustChangePassword && can(staff.role, area);
+  let allowed = a.ownerType === 'media' || staffMay;
   if (!allowed && a.ownerType === 'certificate') {
     const [c] = await db.select().from(s.certificates).where(and(eq(s.certificates.attachmentId, a.id), eq(s.certificates.published, true))).limit(1);
     allowed = !!c;

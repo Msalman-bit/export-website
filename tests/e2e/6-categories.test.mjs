@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { signInWithCode } from './sign-in-code.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
@@ -67,8 +68,10 @@ async function signIn() {
     fs.writeFileSync(MFA_FILE, secret);
     await submit('/admin/mfa/setup', setup.html, ['Turn on two-factor sign-in'], { code: totp(secret) });
   } else {
-    const mfa = await get('/admin/mfa');
-    await submit('/admin/mfa', mfa.html, ['Sign in'], { code: totp(fs.readFileSync(MFA_FILE, 'utf8').trim()) });
+    await signInWithCode({
+      open: () => get('/admin/mfa'), send: (html, code) => submit('/admin/mfa', html, ['Sign in'], { code }),
+      code: () => totp(fs.readFileSync(MFA_FILE, 'utf8').trim()),
+    });
   }
   assert.equal((await get('/admin')).status, 200, 'the dashboard opens after two-factor');
 }

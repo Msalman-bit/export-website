@@ -29,6 +29,13 @@
       "when": 1795276721680,
       "tag": "0003_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797516149910,
+      "tag": "0004_staff_password_change",
+      "breakpoints": true
     }
   ]
 }

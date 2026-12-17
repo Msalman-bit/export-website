@@ -12,6 +12,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { signInWithCode } from './sign-in-code.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
@@ -76,8 +77,7 @@ async function funnel() {
 test('an admin deletes an inquiry only with the confirmation and a fresh authenticator code', async () => {
   let page = await get('/admin/login');
   await submit('/admin/login', page.html, 'Continue', { email: env.SEED_ADMIN_EMAIL, password: env.SEED_ADMIN_PASSWORD });
-  page = await get('/admin/mfa');
-  await submit('/admin/mfa', page.html, 'Sign in', { code: totp(SECRET) });
+  await signInWithCode({ open: () => get('/admin/mfa'), send: (html, code) => submit('/admin/mfa', html, 'Sign in', { code }), code: () => totp(SECRET) });
   assert.equal((await get('/admin')).status, 200, 'signed in with two-factor');
 
   // a form sent under 3 seconds after it opened is refused with a message, never dropped silently

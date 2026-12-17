@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { signInWithCode } from './sign-in-code.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
@@ -31,6 +32,30 @@ function client() {
 const b32 = (s) => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0, val = 0; const out = []; for (const ch of s) { val = (val << 5) | A.indexOf(ch); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } } return Buffer.from(out); };
 const totp = (secret) => { const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000))); const h = crypto.createHmac('sha1', b32(secret)).update(msg).digest(); const o = h[h.length - 1] & 15; return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, '0'); };
 
+/** An administrator's session, signed in once for this file (the outbox is read through it). */
+let staffSession;
+async function staffSignedIn() {
+  if (staffSession) return staffSession;
+  const staff = client();
+  const page = await staff.get('/admin/login');
+  await staff.submit('/admin/login', page.html, 'Continue', { email: env.SEED_ADMIN_EMAIL, password: env.SEED_ADMIN_PASSWORD });
+  await signInWithCode({
+    open: () => staff.get('/admin/mfa'), send: (html, code) => staff.submit('/admin/mfa', html, 'Sign in', { code }),
+    code: () => totp(fs.readFileSync('.taste-skill/admin-mfa-test.txt', 'utf8').trim()),
+  });
+  return (staffSession = staff);
+}
+
+/** The confirmation links sent to an address, newest first, read from the outbox. */
+async function confirmationLinks(staff, email) {
+  const outbox = await staff.get('/admin/outbox');
+  const to = email.replace(/[.+]/g, '\\$&');
+  const ids = [...outbox.html.matchAll(new RegExp(`<td>${to}</td><td><a class="link" href="/admin/outbox\\?id=([0-9a-f-]{36})">Confirm your email address`, 'g'))].map((m) => m[1]);
+  const links = [];
+  for (const id of ids) links.push((await staff.get(`/admin/outbox?id=${id}`)).html.replace(/&amp;/g, '&').match(/\/en\/account\/verify\/([A-Za-z0-9_-]{20,})/)?.[0]);
+  return links;
+}
+
 test('a buyer registers, confirms the email and follows the order', async () => {
   const buyer = client();
   let page = await buyer.get('/en/account/register');
@@ -42,11 +67,7 @@ test('a buyer registers, confirms the email and follows the order', async () => 
   assert.equal(unverified.status, 307, 'portal closed until the email is confirmed');
 
   // the confirmation link, from the outbox, through a staff session
-  const staff = client();
-  page = await staff.get('/admin/login');
-  await staff.submit('/admin/login', page.html, 'Continue', { email: env.SEED_ADMIN_EMAIL, password: env.SEED_ADMIN_PASSWORD });
-  page = await staff.get('/admin/mfa');
-  await staff.submit('/admin/mfa', page.html, 'Sign in', { code: totp(fs.readFileSync('.taste-skill/admin-mfa-test.txt', 'utf8').trim()) });
+  const staff = await staffSignedIn();
   const outbox = await staff.get('/admin/outbox');
   const mailId = outbox.html.match(/href="\/admin\/outbox\?id=([0-9a-f-]{36})">Confirm your email address/)?.[1];
   assert.ok(mailId, 'the confirmation email is in the outbox');
@@ -79,4 +100,40 @@ test('a buyer registers, confirms the email and follows the order', async () => 
   await other.submit('/en/account/register', page.html, 'Create the account', { company: 'Other Club', name: 'Other Buyer', email: `other-${Date.now()}@e2e.example`, country: 'DE', password: 'another-pass-2026', terms: 'on' });
   assert.equal((await other.get(`/api/portal/quotations/${qid}`)).status, 404);
   assert.equal((await other.get(`/api/portal/invoices/${inv}`)).status, 404);
+});
+
+test('someone who registers first with another person\'s email loses the account when its owner confirms it', async () => {
+  const email = `owner-${Date.now()}@e2e.example`;
+  // the impostor registers first, with a password of their own; the address is not theirs, so they never see a link
+  const impostor = client();
+  let page = await impostor.get('/en/account/register');
+  await impostor.submit('/en/account/register', page.html, 'Create the account', { company: 'Impostor Ltd', name: 'Impostor', email, country: 'DE', password: 'impostor-pass-2026', terms: 'on' });
+  assert.ok(impostor.has('ms_session'), 'the impostor is signed in to the unconfirmed account');
+  // the owner registers later with the same address: the site sends a new link (the account already exists)
+  const owner = client();
+  page = await owner.get('/en/account/register');
+  await owner.submit('/en/account/register', page.html, 'Create the account', { company: 'Owner Club', name: 'Owner', email, country: 'IE', password: 'owner-pass-2026', terms: 'on' });
+
+  const [ownLink, firstLink] = await confirmationLinks(await staffSignedIn(), email);
+  assert.ok(ownLink && firstLink, 'two confirmation emails, one for each registration');
+  // in a browser not signed in to the account, any of its links asks for the account's password
+  for (const link of [ownLink, firstLink]) assert.match((await owner.get(link)).html, /Choose the password for your customer account/);
+
+  // a weak password is refused, and nothing is confirmed
+  let landing = await owner.get(ownLink);
+  await owner.submit(ownLink, landing.html, 'Confirm my email', { password: 'short1', confirm: 'short1' });
+  assert.match((await owner.get(`${ownLink}?error=x`)).html, /Confirm your email/, 'still unconfirmed');
+  assert.equal((await impostor.get('/en/account')).status, 307, 'the portal stays closed while unconfirmed');
+
+  // confirmed with the owner's own password: the owner is signed in, the impostor is signed out for good
+  landing = await owner.get(ownLink);
+  await owner.submit(ownLink, landing.html, 'Confirm my email', { password: 'owner-pass-2026', confirm: 'owner-pass-2026' });
+  assert.match((await owner.get(`${ownLink}?done=1`)).html, /Email confirmed/);
+  assert.equal((await owner.get('/en/account')).status, 200, 'the owner is in the portal');
+  assert.equal((await impostor.get('/en/account')).status, 307, 'the impostor\'s session has ended');
+  const retry = client();
+  page = await retry.get('/en/account/login');
+  await retry.submit('/en/account/login', page.html, 'Sign in', { email, password: 'impostor-pass-2026' });
+  assert.equal((await retry.get('/en/account')).status, 307, 'the first password no longer opens the account');
+  assert.match((await owner.get(firstLink)).html, /This link has expired/, 'the other confirmation link stopped working');
 });

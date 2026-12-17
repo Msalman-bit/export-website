@@ -2,16 +2,17 @@
 
 import { randomUUID } from 'node:crypto';
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import QRCode from 'qrcode';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
 import { INQUIRY_STATUSES, ORDER_STATUSES, STAFF_ROLES, type InquiryStatus, type OrderStatus, type QuoteLine } from '@/lib/db/schema';
-import { hashPassword, verifyPassword, dummyHash, passwordProblem } from '@/lib/auth/password';
+import { hashPassword, verifyPassword, dummyHash, passwordProblem, needsRehash } from '@/lib/auth/password';
 import { createSession, destroySession, destroyAllSessions, markMfaVerified, readSession, requireStaff } from '@/lib/auth/session';
-import { newTotpSecret, verifyTotp, otpauthUri } from '@/lib/auth/totp';
-import { checkStepUpCode } from '@/lib/auth/step-up';
+import { newTotpSecret, otpauthUri } from '@/lib/auth/totp';
+import { checkOneTimeCode, checkStepUpCode } from '@/lib/auth/step-up';
 import { stepUpWithPasskey } from '@/lib/auth/passkey-request';
 import { encrypt, decrypt, randomToken } from '@/lib/security/crypto';
 import { rateLimit, limited, LIMITS } from '@/lib/security/rate-limit';
@@ -65,7 +66,10 @@ export async function staffLogin(_: unknown, fd: FormData): Promise<{ message?: 
     }
     return { message: 'That email and password do not match a staff account.' };
   }
-  await db.update(s.users).set({ failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() }).where(eq(s.users.id, user.id));
+  await db.update(s.users).set({
+    failedLogins: 0, lockedUntil: null, lastLoginAt: new Date(),
+    ...(needsRehash(user.passwordHash) ? { passwordHash: await hashPassword(password) } : {}),
+  }).where(eq(s.users.id, user.id));
   await createSession(user.id, 'staff', false);
   await audit({ id: user.id, email: user.email }, 'staff.password_ok', 'user', user.id);
   redirect(user.mfaEnabledAt ? '/admin/mfa' : '/admin/mfa/setup');
@@ -92,7 +96,10 @@ export async function mfaConfirm(_: unknown, fd: FormData): Promise<{ message?: 
   const user = await readSession('staff');
   if (!user) redirect('/admin/login');
   if (!rateLimit(`mfa:${user.id}`, LIMITS.login).ok) return { message: 'Too many codes tried. Wait 15 minutes.' };
-  if (!user.mfaSecret || !verifyTotp(decrypt(user.mfaSecret), str(fd, 'code', 10))) return { message: 'That code is not right. Codes change every 30 seconds; type the current one.' };
+  // a code signs in once: the same code cannot open a second session while it is still valid
+  const result = user.mfaSecret ? checkOneTimeCode('signin', user.id, decrypt(user.mfaSecret), str(fd, 'code', 10)) : 'wrong';
+  if (result === 'spent') return { message: 'That code was already used. Wait for the next code in your authenticator app.' };
+  if (result !== 'ok') return { message: 'That code is not right. Codes change every 30 seconds; type the current one.' };
   const db = await getDb();
   if (!user.mfaEnabledAt) await db.update(s.users).set({ mfaEnabledAt: new Date() }).where(eq(s.users.id, user.id));
   await markMfaVerified('staff');
@@ -141,19 +148,29 @@ export async function assignInquiry(fd: FormData) {
   back(`/admin/inquiries/${id}`, 'Owner updated.');
 }
 
-/** Creates (or finds) the customer company for an inquiry sent without an account, so quotations,
-    orders and documents can be attached to it. */
+/** Creates the customer company for an inquiry sent without an account, so quotations, orders and documents can be
+    attached to it. It joins an existing company only through the same email address (a customer account that has
+    confirmed it), never through the company name: whoever confirms this email later sees everything of the company
+    the inquiry is linked to, and anyone can type another customer's company name into the form. */
 export async function linkCompany(fd: FormData) {
   const { actor, db } = await staff('customers.write');
   const id = str(fd, 'id');
-  const [inq] = await db.select().from(s.inquiries).where(eq(s.inquiries.id, id)).limit(1);
+  const [inq] = uuid(id) ? await db.select().from(s.inquiries).where(eq(s.inquiries.id, id)).limit(1) : [];
   if (!inq) back('/admin/inquiries', 'Inquiry not found.', 'error');
   if (inq.companyId) back(`/admin/inquiries/${id}`, 'Already linked to a company.');
-  const [existing] = await db.select().from(s.companies).where(sql`lower(${s.companies.name}) = lower(${inq.companyName})`).limit(1);
-  const company = existing ?? (await db.insert(s.companies).values({ name: inq.companyName, country: inq.country === 'OTHER' ? '' : inq.country, phone: inq.phone }).returning())[0];
-  await db.update(s.inquiries).set({ companyId: company.id }).where(eq(s.inquiries.email, inq.email));
-  await audit(actor, 'company.link', 'company', company.id, { inquiry: id });
-  back(`/admin/inquiries/${id}`, `Linked to ${company.name}. The customer sees it after registering with ${inq.email}.`);
+  const [account] = await db.select({ companyId: s.users.companyId }).from(s.users)
+    .where(and(eq(s.users.email, inq.email.toLowerCase()), eq(s.users.kind, 'customer'), isNotNull(s.users.emailVerifiedAt), isNotNull(s.users.companyId))).limit(1);
+  const [own] = account?.companyId ? await db.select().from(s.companies).where(eq(s.companies.id, account.companyId)).limit(1) : [];
+  const company = own ?? (await db.insert(s.companies).values({ name: inq.companyName, country: inq.country === 'OTHER' ? '' : inq.country, phone: inq.phone }).returning())[0];
+  // only this email's inquiries that belong to no company yet
+  await db.update(s.inquiries).set({ companyId: company.id }).where(and(eq(s.inquiries.email, inq.email), isNull(s.inquiries.companyId)));
+  // a company already called the same is not joined: staff are told, so they can check whether it is the same buyer
+  const [namesake] = own ? [] : await db.select({ id: s.companies.id }).from(s.companies)
+    .where(and(sql`lower(${s.companies.name}) = lower(${inq.companyName})`, ne(s.companies.id, company.id))).limit(1);
+  await audit(actor, 'company.link', 'company', company.id, { inquiry: id, existing: !!own, sameName: namesake?.id ?? null });
+  back(`/admin/inquiries/${id}`, own
+    ? `Linked to ${company.name}, the company of the customer account registered with ${inq.email}.`
+    : `Created the company ${company.name}. The customer sees it after registering with ${inq.email}.${namesake ? ` Another company is also called ${inq.companyName}: it was not joined, because a company name alone does not show it is the same buyer.` : ''}`);
 }
 
 function readLines(fd: FormData): QuoteLine[] {
@@ -759,16 +776,22 @@ export async function deleteDocument(fd: FormData) {
 }
 
 // ------------------------------------------------------------------ users and settings
-export async function createStaff(fd: FormData) {
+/* Adding a staff member. The one-time password is returned to the form (CreateStaffForm in ./forms), never put in the
+   page's address, where it would stay in the browser's history. The person signs in with it once, sets up two-factor
+   sign-in, and must then choose their own password before anything else opens (requireStaff, /admin/password). */
+export type CreateStaffState = { error?: string; email?: string; password?: string };
+
+export async function createStaff(_: CreateStaffState, fd: FormData): Promise<CreateStaffState> {
   const { actor, db } = await staff('users.manage');
   const email = str(fd, 'email', 160).toLowerCase(); const role = str(fd, 'role');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !(STAFF_ROLES as readonly string[]).includes(role)) back('/admin/users', 'Write an email and choose a role.', 'error');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !(STAFF_ROLES as readonly string[]).includes(role)) return { error: 'Write an email and choose a role.' };
   const temp = `${randomToken(9)}-${randomToken(6)}`;
   try {
-    await db.insert(s.users).values({ email, name: str(fd, 'name', 120), kind: 'staff', role, passwordHash: await hashPassword(temp), emailVerifiedAt: new Date() });
-  } catch { back('/admin/users', 'A staff account with that email already exists.', 'error'); }
+    await db.insert(s.users).values({ email, name: str(fd, 'name', 120), kind: 'staff', role, passwordHash: await hashPassword(temp), emailVerifiedAt: new Date(), mustChangePassword: true });
+  } catch { return { error: 'A staff account with that email already exists.' }; }
   await audit(actor, 'staff.create', 'user', email, { role });
-  back('/admin/users', `Account created. Give ${email} this one-time password in person or by phone, never by email: ${temp}. They set up two-factor sign-in at first sign-in.`);
+  revalidatePath('/admin/users');
+  return { email, password: temp };
 }
 
 export async function updateStaff(fd: FormData) {
@@ -802,9 +825,28 @@ export async function changeOwnPassword(fd: FormData) {
   if (!(await verifyPassword(current, u.passwordHash))) back('/admin/users', 'Your current password is not right.', 'error');
   const problem = passwordProblem(next);
   if (problem) back('/admin/users', problem, 'error');
-  await db.update(s.users).set({ passwordHash: await hashPassword(next) }).where(eq(s.users.id, u.id));
+  await db.update(s.users).set({ passwordHash: await hashPassword(next), mustChangePassword: false }).where(eq(s.users.id, u.id));
   await audit(actor, 'staff.password_change', 'user', u.id);
   back('/admin/users', 'Password changed.');
+}
+
+/** Your account > Change your password, and the page every new staff member lands on after their first sign-in with
+    the one-time password an administrator gave them: nothing else opens until they have chosen their own. */
+export async function chooseOwnPassword(fd: FormData) {
+  const u = await requireStaff(undefined, { passwordPage: true });
+  const db = await getDb();
+  const path = '/admin/password';
+  if (!rateLimit(`pwchange:${u.id}`, LIMITS.login).ok) back(path, 'Too many attempts. Wait 15 minutes, then try again.', 'error');
+  const current = String(fd.get('current') ?? ''); const next = String(fd.get('next') ?? ''); const confirm = String(fd.get('confirm') ?? '');
+  if (!(await verifyPassword(current, u.passwordHash))) back(path, u.mustChangePassword ? 'The one-time password is not right.' : 'Your current password is not right.', 'error');
+  const problem = passwordProblem(next);
+  if (problem) back(path, problem, 'error');
+  if (next !== confirm) back(path, 'The two new passwords do not match.', 'error');
+  if (next === current) back(path, u.mustChangePassword ? 'Choose a password of your own, not the one-time password.' : 'Choose a new password, not the current one.', 'error');
+  await db.update(s.users).set({ passwordHash: await hashPassword(next), mustChangePassword: false }).where(eq(s.users.id, u.id));
+  await audit({ id: u.id, email: u.email }, 'staff.password_change', 'user', u.id, { firstSignIn: u.mustChangePassword });
+  if (u.mustChangePassword) back('/admin', 'Your password is set. Welcome.');
+  back(path, 'Password changed.');
 }
 
 export async function saveSettings(fd: FormData) {

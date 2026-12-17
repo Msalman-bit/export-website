@@ -89,6 +89,12 @@ describe('rich text from the CMS', () => {
     expect(out).not.toContain('href="javascript:');
     expect(out).not.toContain('<img');
   });
+  it('gives a button line the same link filter as other links', () => {
+    expect(html('[[cta:Click|javascript:alert(1)]]')).not.toContain('javascript:');
+    expect(html('[[cta:Click|http://plain.example]]')).not.toContain('href=');
+    expect(html('[[cta:Our partner|https://example.com/x]]')).toContain('href="https://example.com/x"');
+    expect(html('[[cta:Write to us|mailto:sales@example.com]]')).toContain('href="mailto:sales@example.com"');
+  });
 });
 
 describe('workflow, emails and documents', () => {

@@ -46,6 +46,9 @@ export default async function SiteLayout({ children, params }: { children: React
   const [t, tx, families, pages] = await Promise.all([getDict(locale), getText(locale), getFamilies(), getPublishedPageSlugs()]);
   const consent = (await cookies()).get('ms_consent')?.value;
   const ga = settings.analytics.ga4?.trim();
+  // never on account pages: their addresses can carry a one-time link (a password reset, an email confirmation), which
+  // Google Analytics would receive as the page address
+  const accountPage = /^\/[a-z]{2}\/account(\/|$)/.test(path);
 
   return (
     <html lang={locale} data-type="product" data-radius="sharp" data-buttons="block" data-motion="" suppressHydrationWarning>
@@ -82,7 +85,7 @@ export default async function SiteLayout({ children, params }: { children: React
         {children}
         <SiteMotion />
         {ga ? <ConsentBanner locale={locale} decided={!!consent} /> : null}
-        {ga && consent === 'analytics' ? (
+        {ga && consent === 'analytics' && !accountPage ? (
           <>
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga)}`} strategy="afterInteractive" nonce={nonce} />
             <Script id="ga4" strategy="afterInteractive" nonce={nonce}>

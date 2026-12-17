@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { totp, verifyTotp, base32Encode, base32Decode, newTotpSecret } from '@/lib/auth/totp';
-import { hashPassword, verifyPassword, passwordProblem } from '@/lib/auth/password';
+import { hashPassword, verifyPassword, passwordProblem, needsRehash } from '@/lib/auth/password';
 import { encrypt, decrypt, safeEqual, sha256 } from '@/lib/security/crypto';
 import { rateLimit, limited, resetRateLimits } from '@/lib/security/rate-limit';
-import { checkStepUpCode } from '@/lib/auth/step-up';
+import { checkStepUpCode, checkOneTimeCode } from '@/lib/auth/step-up';
 import { filledHoneypot, sentTooFast } from '@/lib/security/turnstile';
 import { checkFile, UploadError } from '@/lib/security/upload';
 import { can } from '@/lib/auth/rbac';
@@ -30,9 +30,18 @@ describe('TOTP (RFC 6238)', () => {
 describe('passwords', () => {
   it('hashes with scrypt and verifies', async () => {
     const h = await hashPassword('correct horse battery 9');
-    expect(h.startsWith('scrypt$32768$8$1$')).toBe(true);
+    expect(h.startsWith('scrypt$32768$8$3$')).toBe(true);
     expect(await verifyPassword('correct horse battery 9', h)).toBe(true);
     expect(await verifyPassword('wrong password 1234', h)).toBe(false);
+    expect(needsRehash(h)).toBe(false);
+  });
+  it('still verifies a hash made with the earlier settings (p = 1), and marks it for an upgrade', async () => {
+    const crypto = await import('node:crypto');
+    const salt = crypto.randomBytes(16);
+    const key = crypto.scryptSync('an older password 7'.normalize('NFKC'), salt, 64, { N: 32768, r: 8, p: 1, maxmem: 128 * 32768 * 8 * 2 });
+    const old = `scrypt$32768$8$1$${salt.toString('base64url')}$${key.toString('base64url')}`;
+    expect(await verifyPassword('an older password 7', old)).toBe(true);
+    expect(needsRehash(old)).toBe(true);
   });
   it('never stores the same hash twice (random salt)', async () => {
     expect(await hashPassword('same-password-123')).not.toBe(await hashPassword('same-password-123'));
@@ -87,6 +96,14 @@ describe('step-up codes for destructive actions', () => {
     expect(checkStepUpCode('admin-2', secret, '', now)).toBe('wrong');
     expect(checkStepUpCode('admin-2', secret, totp(secret, now - 120_000), now)).toBe('wrong');
     expect(checkStepUpCode('admin-2', '', totp(secret, now), now)).toBe('wrong');
+  });
+  it('a sign-in code also works once, on a list of its own', () => {
+    const secret = newTotpSecret(); const now = Date.now();
+    const code = totp(secret, now);
+    expect(checkOneTimeCode('signin', 'admin-3', secret, code, now)).toBe('ok');
+    expect(checkOneTimeCode('signin', 'admin-3', secret, code, now + 1_000)).toBe('spent'); // not a second session
+    expect(checkStepUpCode('admin-3', secret, code, now + 2_000)).toBe('ok'); // a deletion straight after is not blocked
+    expect(checkOneTimeCode('signin', 'admin-4', secret, code, now + 1_000)).toBe('ok'); // per person
   });
   it('counts only failures towards the lock', () => {
     resetRateLimits();

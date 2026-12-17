@@ -12,6 +12,7 @@ export const LIMITS = {
   login: { limit: 8, windowMs: 15 * 60_000 },
   register: { limit: 5, windowMs: 60 * 60_000 },
   reset: { limit: 5, windowMs: 60 * 60_000 },
+  message: { limit: 20, windowMs: 60 * 60_000 }, // a signed-in customer's messages to the sales team
   inquiry: { limit: 10, windowMs: 60 * 60_000 },
   newsletter: { limit: 5, windowMs: 60 * 60_000 },
   upload: { limit: 30, windowMs: 60 * 60_000 },

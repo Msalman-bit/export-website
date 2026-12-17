@@ -73,6 +73,7 @@ export default async function Account({ searchParams }: { searchParams: SP }) {
           Lost a phone that holds a passkey? Remove the passkey here from another device, or ask an administrator to
           reset your two-factor sign-in under Staff and roles: that also removes all your passkeys.
         </p>
+        <p><a className="link" href="/admin/password">Change your password</a></p>
       </section>
     </>
   );

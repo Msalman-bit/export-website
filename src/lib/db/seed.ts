@@ -4,7 +4,7 @@ import * as s from './schema';
 import { CATALOGUE } from '../catalogue-data';
 import { PAGES, ARTICLES } from '../content/pages-data';
 import { MARKETS } from '../content/markets';
-import { hashPassword } from '../auth/password';
+import { hashPassword, passwordProblem } from '../auth/password';
 import manifest from '../../../media/manifest.json';
 
 const prompts: Record<string, string> = Object.fromEntries(manifest.items.map((i: { id: string; prompt: string }) => [i.id, i.prompt]));
@@ -113,6 +113,12 @@ async function seedAdmin(db: DB) {
   const password = process.env.SEED_ADMIN_PASSWORD;
   if (!email || !password) {
     console.warn('[monolith] No administrator exists. Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD and restart.');
+    return;
+  }
+  // the same rule as every other password: a weak first password would guard the whole admin until it is changed
+  const problem = passwordProblem(password);
+  if (problem) {
+    console.warn(`[monolith] No administrator created: SEED_ADMIN_PASSWORD is too weak. ${problem} Change it and restart.`);
     return;
   }
   await db.insert(s.users).values({

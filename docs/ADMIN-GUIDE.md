@@ -46,7 +46,10 @@ working as before, so you can always sign in without a passkey.
 5. **Send** emails the buyer and moves the inquiry to "Quotation sent".
 6. When the buyer accepts: **Accepted: create the order**. If the inquiry came from someone without an
    account, first **Create the customer company from this inquiry**: the buyer then sees everything after
-   registering with the same email.
+   registering with the same email. It makes a new company for that email address. It joins an existing company only
+   when a customer account was already registered with the same email, never because the company name matches (anyone
+   can type another customer's company name into the form); if another company has the same name, the message says
+   so, and you check whether it is the same buyer.
 7. When the buyer says no: **Mark declined**. The quotation stays on record as declined, and you can prepare
    a revised one on the same inquiry.
 
@@ -137,8 +140,12 @@ everyone (the Catalogues page).
   count were removed, and any refused attempt. Nothing else changes the counts: deleting an inquiry or a quotation
   leaves them as they are.
 - **Export data:** CSV files for inquiries, lines, quotations, orders, customers, products, subscribers.
-- **Email outbox:** every email the site sent or, without a Resend key, would have sent.
-- **Staff and roles:** add people (a one-time password to hand over in person), change roles, disable,
+- **Email outbox:** every email the site sent or, without a Resend key, would have sent. Where emails are really
+  sent (a Resend key is set), the copy of a password-reset or email-confirmation email shows "[link removed: sent to
+  the customer only]" instead of the link, so nobody with access to the outbox can use a customer's link.
+- **Staff and roles:** add people (a one-time password, shown once on the page, to hand over in person or by
+  phone; at their first sign-in they set up two-factor sign-in and then must choose their own password before
+  anything else opens; until then the list says "still on the one-time password"), change roles, disable,
   reset two-factor (for a lost or replaced phone: it also removes the person's passkeys). The Two-factor column shows
   how many passkeys each person has. Roles: Administrator (all), Sales manager, Content editor, Production manager.
   Each person manages their own passkeys under **Your account**.

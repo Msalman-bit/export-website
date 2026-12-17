@@ -66,8 +66,9 @@ export function verifyEmail(d: { name: string; url: string }) {
   const title = 'Confirm your email address';
   return {
     subject: title,
-    html: frame(title, `<p>Hello ${esc(d.name)},</p><p>Confirm this address to open your Monolith Sports customer account. The link works for 24 hours.</p>`, { label: 'Confirm my email', url: d.url }),
-    text: `${title}\n\nHello ${d.name},\n\nConfirm this address to open your customer account (the link works for 24 hours):\n${d.url}`,
+    html: frame(title, `<p>Hello ${esc(d.name)},</p><p>Confirm this address to open your Monolith Sports customer account. The link works for 24 hours.</p><p>If you did not ask for an account, ignore this email: nothing happens.</p>`, { label: 'Confirm my email', url: d.url }),
+    text: `${title}\n\nHello ${d.name},\n\nConfirm this address to open your customer account (the link works for 24 hours):\n${d.url}\n\nIf you did not ask for an account, ignore this email: nothing happens.`,
+    secret: d.url,
   };
 }
 
@@ -77,6 +78,7 @@ export function resetEmail(d: { name: string; url: string }) {
     subject: title,
     html: frame(title, `<p>Hello ${esc(d.name)},</p><p>Someone asked to reset the password of your Monolith Sports account. If it was you, choose a new password; the link works for one hour. If not, ignore this email: nothing changes.</p>`, { label: 'Choose a new password', url: d.url }),
     text: `${title}\n\nIf you asked to reset your password, use this link within one hour:\n${d.url}\n\nIf not, ignore this email.`,
+    secret: d.url,
   };
 }
 

@@ -3,8 +3,11 @@ import { promisify } from 'node:util';
 
 const scrypt = promisify(crypto.scrypt) as (pw: crypto.BinaryLike, salt: crypto.BinaryLike, len: number, opts: crypto.ScryptOptions) => Promise<Buffer>;
 
-// scrypt with N = 2^15, r = 8, p = 1 (OWASP's minimum for scrypt), 64-byte key, 16-byte salt.
-const N = 32768, R = 8, P = 1, LEN = 64;
+// scrypt with N = 2^15, r = 8, p = 3, 64-byte key, 16-byte salt: one of the settings OWASP's Password Storage Cheat Sheet
+// lists as equal to its recommended N = 2^17, r = 8, p = 1, at a quarter of the memory (32 MB a hash), which suits a
+// small server. Each hash records its own settings, so older ones (p = 1) still verify and are upgraded at the next
+// successful sign-in (needsRehash).
+const N = 32768, R = 8, P = 3, LEN = 64;
 const MAXMEM = 128 * N * R * 2;
 
 export async function hashPassword(password: string): Promise<string> {
@@ -21,6 +24,13 @@ export async function verifyPassword(password: string, stored: string): Promise<
     N: Number(n), r: Number(r), p: Number(p), maxmem: 128 * Number(n) * Number(r) * 2,
   });
   return key.length === expected.length && crypto.timingSafeEqual(key, expected);
+}
+
+/** True when a stored hash was made with other settings than today's: hash the password again after a successful
+    sign-in, while it is at hand. */
+export function needsRehash(stored: string): boolean {
+  const [alg, n, r, p] = stored.split('$');
+  return alg !== 'scrypt' || Number(n) !== N || Number(r) !== R || Number(p) !== P;
 }
 
 /** A hash to compare against when the account does not exist, so timing does not reveal it. */

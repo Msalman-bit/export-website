@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { signInWithCode } from './sign-in-code.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
@@ -55,8 +56,10 @@ test('an admin deletes draft and declined quotations through the confirmation, a
   // the seeded admin, with two-factor
   let page = await get('/admin/login');
   await submit('/admin/login', page.html, 'Continue', { email: env.SEED_ADMIN_EMAIL, password: env.SEED_ADMIN_PASSWORD });
-  page = await get('/admin/mfa');
-  await submit('/admin/mfa', page.html, 'Sign in', { code: totp(fs.readFileSync('.taste-skill/admin-mfa-test.txt', 'utf8').trim()) });
+  await signInWithCode({
+    open: () => get('/admin/mfa'), send: (html, code) => submit('/admin/mfa', html, 'Sign in', { code }),
+    code: () => totp(fs.readFileSync('.taste-skill/admin-mfa-test.txt', 'utf8').trim()),
+  });
   const list = await get('/admin/inquiries');
   const id = list.html.match(new RegExp(`href="/admin/inquiries/([0-9a-f-]{36})">${reference}<`))?.[1];
   assert.ok(id, 'the new inquiry is listed');

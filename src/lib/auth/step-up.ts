@@ -11,13 +11,20 @@ const spent: Map<string, number> = g.__monolithSpentCodes ?? (g.__monolithSpentC
 
 export type StepUpResult = 'ok' | 'wrong' | 'spent';
 
-/** `secret` is the staff member's decrypted TOTP secret. */
-export function checkStepUpCode(userId: string, secret: string, code: string, now = Date.now()): StepUpResult {
+/** A code that works once per purpose: a deletion ('stepup') or a sign-in ('signin'). The two keep separate lists, so
+    the code just typed to sign in does not block a deletion confirmed straight after, while neither can be used twice
+    (someone who saw a code over a shoulder cannot reuse it in the 90 seconds it stays valid).
+    `secret` is the staff member's decrypted TOTP secret. */
+export function checkOneTimeCode(purpose: 'stepup' | 'signin', userId: string, secret: string, code: string, now = Date.now()): StepUpResult {
   for (const [k, until] of spent) if (until <= now) spent.delete(k);
   const c = code.replace(/\s/g, '');
   if (!secret || !verifyTotp(secret, c, now)) return 'wrong';
-  const key = `${userId}:${c}`;
+  const key = purpose === 'stepup' ? `${userId}:${c}` : `${purpose}:${userId}:${c}`;
   if (spent.has(key)) return 'spent';
   spent.set(key, now + 120_000); // longer than the window the code is accepted in
   return 'ok';
+}
+
+export function checkStepUpCode(userId: string, secret: string, code: string, now = Date.now()): StepUpResult {
+  return checkOneTimeCode('stepup', userId, secret, code, now);
 }
