@@ -83,7 +83,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const collate = new Intl.Collator(locale);
   const mapMarkets = markets.map((m) => ({ ...m, name: countryIn(locale, m.iso2, m.name), regionName: tx(m.region) }))
     .sort((a, b) => (locale === 'en' ? 0 : collate.compare(a.name, b.name)));
-  const mapText = tx.pick(['Map key', 'Target market', 'Shipped to', '{name} (shipped)', 'See all {n} markets', 'Map of Europe marking {n} target markets', '{name}: shipped to', '{name}: target market']);
+  const mapText = tx.pick(['Map key', 'Target market', 'Shipped to', '{name} (shipped)', 'Choose a region', 'All markets', 'Tap a country or a region', 'Map of Europe marking {n} target markets', '{name}: shipped to', '{name}: target market']);
   // a row's text, and lang="en" when it has no translation yet
   const T = (en: string) => ({ children: tx(en), lang: tx.lang(en) });
 

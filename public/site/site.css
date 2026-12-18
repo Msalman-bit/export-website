@@ -109,9 +109,20 @@
 .export__regions { display: grid; gap: var(--s-4); margin: 0; }
 .export__regions > div { display: grid; gap: var(--s-1); }
 .export__regions dt { color: var(--muted); }
-.export__regions dd { margin: 0; line-height: 1.7; }
-.export__name { padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; min-height: 24px; }
-.export__name.is-on, .export__name:hover { text-decoration-color: currentColor; }
+.export__regions dd { margin: 0; line-height: 1.7; isolation: isolate; }   /* holds the lime marker (below) behind the commas */
+.export__name { position: relative; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; text-decoration: none; min-height: 24px; }   /* no underline: the lime marker shows the name that is on (owner, 2026-12-18) */
+/* the country that is on (hovered or focused, on the map or in the list): a marker in the map's lime sweeps in
+   behind its name from the left, and back out when it goes off. It reaches 3px past the name on each side (the
+   space before a name is about that wide) without taking room, so no name on the line moves, and it sits
+   under the commas, so none is covered */
+.export__name::before { content: ""; position: absolute; z-index: -1; left: -3px; right: -3px; top: calc(50% - .75em); height: 1.5em;
+  border-radius: 6px; pointer-events: none;
+  background: linear-gradient(var(--p-accent), var(--p-accent)) no-repeat 0 0 / 0% 100%;
+  transition: background-size 200ms var(--m-ease); }
+.export__name.is-on { color: var(--p-accent-ink); }
+.export__name.is-on::before { background-size: 100% 100%; transition: background-size 300ms ease-out; }   /* a gentler ease than the UI's, so the sweep reads as one stroke */
+@media (prefers-reduced-motion: reduce) { .export__name::before, .export__name.is-on::before { transition: none; } }
+html[data-motion="off"] :is(.export__name, .export__name.is-on)::before { transition: none; }
 @media (pointer: coarse), (max-width: 639px) {
   .export__regions dd { display: flex; flex-wrap: wrap; gap: 0 var(--s-2); }
   .export__regions dd > span { display: inline-flex; align-items: center; }
@@ -885,24 +896,35 @@ main > section.hero.hero--film > .wrap { width: 100%; max-width: none; }
   main #process[data-moment].is-live .mo-pc__visuals { aspect-ratio: auto; height: 100%; max-height: none; }
 }
 
-/* ---------- the market list: beside the map from 640px up; on a phone folded into one line under the
-   key, so the map stays on the section's one screen (a tap opens the 21 names) ---------- */
-.export__more { display: none; }
-.export__more > summary { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; cursor: pointer; font-weight: 500;
-  text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; list-style: none; }
-.export__more > summary::-webkit-details-marker { display: none; }
-.export__more > summary::after { content: ""; width: 8px; height: 8px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform var(--m-in, 150ms) var(--m-ease); }
-.export__more[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
-.export__more > .export__regions { margin-top: var(--s-4); }
-.export__more { interpolate-size: allow-keywords; }
-.export__more::details-content { block-size: 0; overflow-y: clip;
-  transition: block-size 250ms var(--m-ease), content-visibility 250ms var(--m-ease) allow-discrete; }
-.export__more[open]::details-content { block-size: auto; }
-@media (prefers-reduced-motion: reduce) { .export__more::details-content { transition: none; } }
+/* ---------- the export map on a phone: the map is the control (owner, 2026-12-18). A row of region buttons over
+   it (it scrolls sideways, out to the screen's edges) zooms the map to that region and lists its countries under
+   it as buttons; a sideways swipe on the map moves to the next region; a tap on a country, on the map or below
+   it, sweeps it into lime as the list does from 640px, with its line under the map. From 640px the list stays
+   beside the map and none of this shows ---------- */
+.export__regionbar, .export__chips, .export__hint { display: none; }
+.export__zoom { transform-box: view-box; transform-origin: 0 0; }
 @media (max-width: 639px) {
-  .export__all, .export__readout { display: none; }
-  .export__more { display: block; }
+  .export__all { display: none; }
+  .export__list { gap: var(--s-4); }
+  .export__regionbar { display: flex; gap: var(--s-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); scroll-padding-inline: var(--gut); }
+  .export__regionbar::-webkit-scrollbar { display: none; }
+  .export__regionbar .tab { flex: none; height: auto; min-height: 44px; white-space: nowrap; }
+  .export__regionbar .tab[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .export__regionbar .tab:hover:not([aria-pressed="true"]) { color: var(--muted); border-color: var(--line); }   /* no hover left on a tapped one */
+  .export__frame { touch-action: pan-y pinch-zoom; overflow: hidden; }
+  .export__zoom { transition: transform 520ms var(--m-ease-io); }
+  .export__map path { vector-effect: non-scaling-stroke; }   /* the borders stay hairlines however far the map zooms */
+  .export__hint { display: inline; color: var(--muted); }
+  /* three rows kept for the countries, so the page under them stays put from one region to the next */
+  .export__chips { display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--s-2); min-height: calc(3 * 44px + 2 * var(--s-2)); }
+  .export__chip { min-height: 44px; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: var(--t-small); font-weight: 500; color: var(--ink); cursor: pointer;
+    background: linear-gradient(var(--p-accent), var(--p-accent)) no-repeat 0 0 / 0% 100%;
+    transition: background-size 200ms var(--m-ease), border-color 200ms var(--m-ease); }
+  .export__chip.is-on { background-size: 100% 100%; border-color: var(--p-accent); color: var(--p-accent-ink); transition: background-size 300ms ease-out, border-color 300ms ease-out; }
 }
+@media (prefers-reduced-motion: reduce) { .export__zoom, .export__chip, .export__chip.is-on { transition: none !important; } }
+html[data-motion="off"] :is(.export__zoom, .export__chip, .export__chip.is-on) { transition: none !important; }
 
 /* ---------- a phone: every section ends on its content. The kit holds a section to whole screens; the
    last picture of each takes what its screens leave, so the gap between sections is the page's one gap
@@ -922,7 +944,7 @@ main > section.hero.hero--film > .wrap { width: 100%; max-width: none; }
   main > #customise .develop img { height: 100%; object-fit: cover; }
   main > #quality .quality__photo { flex: 1 1 auto; height: auto; min-height: 220px; }
   main > #markets .export { flex: 1 1 auto; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
-  main > #markets .export__map { display: flex; flex-direction: column; justify-content: center; }
+  main > #markets .export__map { display: flex; flex-direction: column; justify-content: flex-start; }
 }
 .side-photo > picture { display: block; width: 100%; height: 100%; }
 /* on a wide screen the close is one row: the heading and its line on the left, the button on the right
