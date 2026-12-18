@@ -20,6 +20,7 @@ import { keyFrom } from '@/lib/security/request';
 import { checkFile, storeFile, removeStored, UploadError, type UploadKind } from '@/lib/security/upload';
 import { can, type Permission } from '@/lib/auth/rbac';
 import { audit } from '@/lib/audit';
+import { publicDataChanged } from '@/lib/public-cache';
 import { sendEmail } from '@/lib/email/send';
 import { statusUpdate, quotationSent, messageNotice } from '@/lib/email/templates';
 import { documentNumber } from '@/lib/inquiry/reference';
@@ -484,8 +485,8 @@ export async function saveProduct(fd: FormData) {
     seoTitle: str(fd, 'seoTitle', 160), seoDescription: str(fd, 'seoDescription', 300), updatedAt: new Date(),
   };
   try {
-    if (uuid(id)) await db.update(s.products).set(values).where(eq(s.products.id, id));
-    else { const [p] = await db.insert(s.products).values(values).returning(); await audit(actor, 'product.create', 'product', p.id); back(`/admin/products/${p.id}`, 'Product created.'); }
+    if (uuid(id)) { await db.update(s.products).set(values).where(eq(s.products.id, id)); publicDataChanged(); }
+    else { const [p] = await db.insert(s.products).values(values).returning(); publicDataChanged(); await audit(actor, 'product.create', 'product', p.id); back(`/admin/products/${p.id}`, 'Product created.'); }
   } catch (e) {
     if (e instanceof Error && /unique|duplicate/i.test(e.message)) back(id ? `/admin/products/${id}` : '/admin/products/new', 'That SKU or URL is already used by another product.', 'error');
     throw e;
@@ -511,6 +512,7 @@ export async function deleteProduct(fd: FormData) {
   // step 2: the authenticator code or a passkey
   const verified = await requireStepUp(u, fd, path, { action: 'product.delete_refused', entity: 'product', id, detail: { sku: p!.sku, name: p!.name } }, 'Nothing was deleted.');
   await db.delete(s.products).where(eq(s.products.id, id));
+  publicDataChanged();
   await audit(actor, 'product.delete', 'product', id, { sku: p!.sku, name: p!.name, status: p!.status, verified });
   back(list, `Product ${p!.name} (${p!.sku}) deleted.`);
 }
@@ -524,6 +526,7 @@ export async function addProductImage(fd: FormData) {
     const [p] = await db.select().from(s.products).where(eq(s.products.id, id)).limit(1);
     const images = [...p.images, { url: `/media/${a!.id}`, alt: str(fd, 'alt', 200) || p.name, source: 'client' }];
     await db.update(s.products).set({ images, updatedAt: new Date() }).where(eq(s.products.id, id));
+    publicDataChanged();
   } catch (e) { if (e instanceof UploadError) back(`/admin/products/${id}`, e.message, 'error'); throw e; }
   await audit(actor, 'product.image_add', 'product', id);
   back(`/admin/products/${id}`, 'Photograph added.');
@@ -534,6 +537,7 @@ export async function removeProductImage(fd: FormData) {
   const id = str(fd, 'id'); const idx = Number(str(fd, 'index'));
   const [p] = await db.select().from(s.products).where(eq(s.products.id, id)).limit(1);
   await db.update(s.products).set({ images: p.images.filter((_, i) => i !== idx) }).where(eq(s.products.id, id));
+  publicDataChanged();
   await audit(actor, 'product.image_remove', 'product', id, { idx });
   back(`/admin/products/${id}`, 'Picture removed.');
 }
@@ -547,6 +551,7 @@ export async function saveCategory(fd: FormData) {
     name: str(fd, 'name', 120), summary: str(fd, 'summary', 400), body: str(fd, 'body', 3000), published: fd.get('published') === 'on',
     seoTitle: str(fd, 'seoTitle', 160), seoDescription: str(fd, 'seoDescription', 300), sortOrder: Number(str(fd, 'sortOrder')) || 0, updatedAt: new Date(),
   }).where(eq(s.categories.id, id));
+  publicDataChanged();
   await audit(actor, 'category.update', 'category', id, { published: fd.get('published') === 'on' });
   backToSection(`cat-${c!.parentId ?? id}`, 'Category saved.');
 }
@@ -600,6 +605,7 @@ export async function createCategory(fd: FormData) {
     id, slug, parentId: isType ? parentId : null, name, summary, body: isType ? '' : str(fd, 'body', 3000), image, sortOrder, published: false,
     seoTitle: isType ? '' : `${name} manufacturer, private label and wholesale`, seoDescription: summary,
   });
+  publicDataChanged();
   await audit(actor, 'category.create', 'category', id, { name, slug, family: isType ? fam!.name : null });
   if (isType) backToSection(here, `Product type “${name}” added to ${fam!.name}. It stays hidden until you tick its Published box; add its products first (Products, New product).`);
   backToSection(`cat-${id}`, `Family “${name}” added. It stays hidden until you tick its Published box; add its product types below and their products first.`);
@@ -618,6 +624,7 @@ export async function setCategoryPicture(fd: FormData) {
     const a = await upload(fd.get('file'), 'media', 'media', id, u.id);
     if (!a || !a.mime.startsWith('image/')) { if (a) await dropOwnPicture(`/media/${a.id}`, id); fail('Choose a PNG, JPG or WEBP picture.'); }
     await db.update(s.categories).set({ image: { url: `/media/${a!.id}`, alt: str(fd, 'alt', 200) || c!.name, source: 'client' }, updatedAt: new Date() }).where(eq(s.categories.id, id));
+    publicDataChanged();
   } catch (e) { if (e instanceof UploadError) fail(e.message); throw e; }
   await dropOwnPicture(c!.image?.url, id);
   await audit(actor, 'category.image', 'category', id);
@@ -637,6 +644,7 @@ export async function deleteCategory(fd: FormData) {
   if (types) backToSection(here, `${c!.name} still has ${types === 1 ? 'a product type' : `${types} product types`}. Delete those first (each must be empty).`, 'error');
   if (products) backToSection(here, `${c!.name} still has ${products === 1 ? 'a product' : `${products} products`}. Move them to another type or delete them first.`, 'error');
   await db.delete(s.categories).where(eq(s.categories.id, id));
+  publicDataChanged();
   await dropOwnPicture(c!.image?.url, id);
   await audit(actor, 'category.delete', 'category', id, { name: c!.name, slug: c!.slug });
   if (c!.parentId) backToSection(here, `${c!.name} deleted.`);
@@ -675,6 +683,7 @@ export async function savePage(fd: FormData) {
     seoDescription: str(fd, 'seoDescription', 300), status: str(fd, 'status') === 'published' ? 'published' : 'draft',
     needsReview: fd.get('needsReview') === 'on', updatedAt: new Date(),
   }).where(eq(s.pages.id, id));
+  publicDataChanged();
   await audit(actor, 'page.update', 'page', id, { status: str(fd, 'status') });
   back(`/admin/pages/${id}`, 'Page saved.');
 }
@@ -690,6 +699,7 @@ export async function saveArticle(fd: FormData) {
     const [prev] = await db.select().from(s.articles).where(eq(s.articles.id, id)).limit(1);
     await db.update(s.articles).set({ ...values, publishedAt: status === 'published' ? prev.publishedAt ?? new Date() : prev.publishedAt }).where(eq(s.articles.id, id));
   } else await db.insert(s.articles).values({ ...values, publishedAt: status === 'published' ? new Date() : null });
+  publicDataChanged();
   await audit(actor, 'article.save', 'article', id || values.slug);
   back('/admin/articles', 'Article saved.');
 }
@@ -697,6 +707,7 @@ export async function saveArticle(fd: FormData) {
 export async function deleteArticle(fd: FormData) {
   const { actor, db } = await staff('content.write');
   await db.delete(s.articles).where(eq(s.articles.id, str(fd, 'id')));
+  publicDataChanged();
   await audit(actor, 'article.delete', 'article', str(fd, 'id'));
   back('/admin/articles', 'Article deleted.');
 }
@@ -710,6 +721,7 @@ export async function saveTestimonial(fd: FormData) {
   const published = fd.get('published') === 'on' && values.verified && values.consentConfirmed;
   if (uuid(id)) await db.update(s.testimonials).set({ ...values, published }).where(eq(s.testimonials.id, id));
   else await db.insert(s.testimonials).values({ ...values, published });
+  publicDataChanged();
   await audit(actor, 'testimonial.save', 'testimonial', id, { published });
   back('/admin/proof', published || fd.get('published') !== 'on' ? 'Testimonial saved.' : 'Saved, but not published: confirm consent and verification first.');
 }
@@ -721,6 +733,7 @@ export async function saveCertificate(fd: FormData) {
     const verified = fd.get('verified') === 'on';
     const published = fd.get('published') === 'on' && verified && !!a;
     await db.insert(s.certificates).values({ name: str(fd, 'name', 160), issuer: str(fd, 'issuer', 160), number: str(fd, 'number', 80), scope: str(fd, 'scope', 300), validUntil: str(fd, 'validUntil', 20), attachmentId: a?.id ?? null, verified, published });
+    publicDataChanged();
     await audit(actor, 'certificate.add', 'certificate', str(fd, 'name'), { published });
     back('/admin/proof', published ? 'Certificate published.' : 'Certificate saved, unpublished: a certificate is shown only with its document and once verified.');
   } catch (e) { if (e instanceof UploadError) back('/admin/proof', e.message, 'error'); throw e; }
@@ -731,6 +744,7 @@ export async function deleteProof(fd: FormData) {
   const id = str(fd, 'id');
   if (str(fd, 'kind') === 'certificate') await db.delete(s.certificates).where(eq(s.certificates.id, id));
   else await db.delete(s.testimonials).where(eq(s.testimonials.id, id));
+  publicDataChanged();
   await audit(actor, 'proof.delete', str(fd, 'kind'), id);
   back('/admin/proof', 'Deleted.');
 }
@@ -738,9 +752,12 @@ export async function deleteProof(fd: FormData) {
 export async function saveFacts(fd: FormData) {
   const { actor, db } = await staff('facts.write');
   const rows = await db.select().from(s.facts);
-  for (const r of rows) {
-    await db.update(s.facts).set({ value: str(fd, `v_${r.key}`, 300), verified: fd.get(`ok_${r.key}`) === 'on', updatedAt: new Date() }).where(eq(s.facts.key, r.key));
-  }
+  // a failure part-way has still changed what came before it
+  try {
+    for (const r of rows) {
+      await db.update(s.facts).set({ value: str(fd, `v_${r.key}`, 300), verified: fd.get(`ok_${r.key}`) === 'on', updatedAt: new Date() }).where(eq(s.facts.key, r.key));
+    }
+  } finally { publicDataChanged(); }
   await audit(actor, 'facts.update', 'facts');
   back('/admin/facts', 'Facts saved. Only verified facts appear on the site.');
 }
@@ -750,6 +767,7 @@ export async function setMarket(fd: FormData) {
   const code = str(fd, 'code', 3);
   const status = str(fd, 'status') === 'established' ? 'established' : 'target';
   await db.update(s.markets).set({ status, note: str(fd, 'note', 300) }).where(eq(s.markets.code, code));
+  publicDataChanged();
   await audit(actor, 'market.update', 'market', code, { status });
   back('/admin/markets', 'Market saved.');
 }
@@ -759,17 +777,20 @@ export async function saveTranslations(fd: FormData) {
   const locale = str(fd, 'locale', 5);
   if (!(LOCALES as readonly string[]).includes(locale) || locale === 'en') back('/admin/translations', 'Choose a language.', 'error');
   let n = 0;
-  for (const [k, v] of fd.entries()) {
-    if (!k.startsWith('t_') || typeof v !== 'string') continue;
-    const key = k.slice(2);
-    if (fd.get(`r_${key}`) !== 'on') continue;
-    // page and product text ("x:" keys, tx.ts) can be a whole paragraph or list; interface words stay short
-    const value = v.replace(/\r\n?/g, '\n').trim().slice(0, key.startsWith('x:') ? 6000 : 500);
-    if (!value) continue;
-    await db.insert(s.translations).values({ locale, key, value, status: 'reviewed' })
-      .onConflictDoUpdate({ target: [s.translations.locale, s.translations.key], set: { value, status: 'reviewed', updatedAt: new Date() } });
-    n++;
-  }
+  // a failure part-way has still changed what came before it
+  try {
+    for (const [k, v] of fd.entries()) {
+      if (!k.startsWith('t_') || typeof v !== 'string') continue;
+      const key = k.slice(2);
+      if (fd.get(`r_${key}`) !== 'on') continue;
+      // page and product text ("x:" keys, tx.ts) can be a whole paragraph or list; interface words stay short
+      const value = v.replace(/\r\n?/g, '\n').trim().slice(0, key.startsWith('x:') ? 6000 : 500);
+      if (!value) continue;
+      await db.insert(s.translations).values({ locale, key, value, status: 'reviewed' })
+        .onConflictDoUpdate({ target: [s.translations.locale, s.translations.key], set: { value, status: 'reviewed', updatedAt: new Date() } });
+      n++;
+    }
+  } finally { publicDataChanged(); }
   const section = str(fd, 'section', 40).replace(/[^a-z]/g, '');
   await audit(actor, 'translations.review', 'locale', locale, { n, section: section || 'interface' });
   back(`/admin/translations?locale=${locale}${section ? `&section=${section}` : ''}`, `${n} strings saved as reviewed.`);
@@ -784,6 +805,7 @@ export async function uploadDocument(fd: FormData) {
     const companyId = str(fd, 'companyId');
     if (visibility === 'company' && !uuid(companyId)) back('/admin/documents', 'Choose the company this document is for.', 'error');
     await db.insert(s.documents).values({ title: str(fd, 'title', 160) || a!.filename, kind: (str(fd, 'kind') || 'technical') as 'technical', visibility, companyId: visibility === 'company' ? companyId : null, attachmentId: a!.id });
+    publicDataChanged();
     await audit(actor, 'document.upload', 'document', a!.id, { visibility });
     back('/admin/documents', 'Document shared.');
   } catch (e) { if (e instanceof UploadError) back('/admin/documents', e.message, 'error'); throw e; }
@@ -792,6 +814,7 @@ export async function uploadDocument(fd: FormData) {
 export async function deleteDocument(fd: FormData) {
   const { actor, db } = await staff('customers.write');
   await db.delete(s.documents).where(eq(s.documents.id, str(fd, 'id')));
+  publicDataChanged();
   await audit(actor, 'document.delete', 'document', str(fd, 'id'));
   back('/admin/documents', 'Document removed.');
 }
@@ -921,9 +944,12 @@ export async function saveSettings(fd: FormData) {
     locales: { enabled, indexed },
     analytics: { ga4: ga },
   };
-  for (const [key, value] of Object.entries(values)) {
-    await db.insert(s.settings).values({ key, value }).onConflictDoUpdate({ target: s.settings.key, set: { value, updatedAt: new Date() } });
-  }
+  // a failure part-way has still changed what came before it
+  try {
+    for (const [key, value] of Object.entries(values)) {
+      await db.insert(s.settings).values({ key, value }).onConflictDoUpdate({ target: s.settings.key, set: { value, updatedAt: new Date() } });
+    }
+  } finally { publicDataChanged(); }
   await audit(actor, 'settings.update', 'settings', '', { locales: enabled, indexed, currencies });
   back('/admin/settings', 'Settings saved.');
 }

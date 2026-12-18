@@ -24,6 +24,7 @@ State at handover. Tested items are covered by `tests/unit/security.test.ts` and
 | File uploads | Extension allow-list and the first bytes must match the type; size caps (10 MB artwork, 20 MB documents, 60 MB media); on the VPS, Caddy refuses any request over 64 MB before the site reads it (deploy-kit/hostinger/Caddyfile); random stored names outside `public/`; served with `nosniff`, `Content-Disposition`, a locked-down CSP, and per-owner access checks; path traversal refused | Tested |
 | Spam | Honeypot field, minimum fill time, rate limits; Cloudflare Turnstile when keys are set | Done |
 | Rate limiting | Login, registration, reset (per address and per email), customer messages to sales (20 an hour), inquiry, newsletter, uploads, events (in memory per instance; add Cloudflare rules for several instances) | Tested |
+| Public data kept in memory | What the public pages read (catalogue, page text, translations, settings) is kept in the server's memory for up to 5 minutes (src/lib/public-cache.ts) and forgotten at every admin save of it; a unit test fails if an admin write to one of those tables does not clear it. Nothing per visitor is kept: account pages, the admin, sign-ins, the quotation form and PDFs read the database directly; a failed or empty answer is never kept; at most 500 answers. `PUBLIC_CACHE=off` turns it off. In memory per instance, like the rate limits: with several instances the others see an admin change within 5 minutes | Tested (unit, e2e) |
 | Audit log | Staff sign-ins (and failures, password or passkey), passkeys added and removed, every write, status change, email, export; customer sign-ins and resets | Done |
 | Secrets | Server-only environment variables; nothing secret reaches the browser bundle; `.env*` ignored by git | Done |
 | CSV export | Cells starting with `= + - @` are prefixed so spreadsheets never run them | Done |
@@ -36,4 +37,5 @@ Open items before launch:
 - Rotate the Kie AI key (shared in chat during the build) and keep media generation keys out of production.
 - Run a dependency audit and an external scan (OWASP ZAP baseline) against staging.
 - Legal review of privacy, cookie and terms pages; confirm the data-processing agreements (Resend, host, database).
-- Multi-instance deployments: move rate limits to Redis or Cloudflare rules.
+- Multi-instance deployments: move rate limits to Redis or Cloudflare rules; the public data kept in memory then reaches the
+  other instances only after its 5 minutes (a shared store, or a message to each instance, would make it immediate).

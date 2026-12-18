@@ -17,6 +17,9 @@ const holder: Holder = g.__monolithDb ?? (g.__monolithDb = {});
 
 const MIGRATIONS = path.join(/* turbopackIgnore: true */ process.cwd(), 'drizzle');
 
+// DB_LOG_QUERIES=1 prints every SQL statement ("Query: ..."), to count what a page asks the database
+const logger = process.env.DB_LOG_QUERIES === '1';
+
 async function open(): Promise<DB> {
   const url = process.env.DATABASE_URL?.trim();
   let db: DB;
@@ -31,7 +34,7 @@ async function open(): Promise<DB> {
       // DATABASE_SSL=disable or sslmode=disable); SSL for any other
       ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(url) || process.env.DATABASE_SSL === 'disable' ? undefined : { rejectUnauthorized: false },
     });
-    const pg = drizzle(pool, { schema });
+    const pg = drizzle(pool, { schema, logger });
     await migrate(pg, { migrationsFolder: MIGRATIONS });
     db = pg as unknown as DB;
   } else {
@@ -39,7 +42,7 @@ async function open(): Promise<DB> {
     const dir = path.join(/* turbopackIgnore: true */ process.cwd(), 'storage', 'pgdata');
     fs.mkdirSync(dir, { recursive: true });
     const client = await PGlite.create(dir);
-    db = drizzlePglite(client, { schema });
+    db = drizzlePglite(client, { schema, logger });
     await migratePglite(db, { migrationsFolder: MIGRATIONS });
   }
   const { seedIfEmpty } = await import('./seed');

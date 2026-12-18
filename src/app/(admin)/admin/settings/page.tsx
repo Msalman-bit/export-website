@@ -1,5 +1,5 @@
 import { requireStaff } from '@/lib/auth/session';
-import { getSettings } from '@/lib/data';
+import { readSettings } from '@/lib/data';
 import { LOCALES, LOCALE_NAMES } from '@/lib/i18n/config';
 import { Flash, type SP } from '../ui';
 import { saveSettings } from '../actions';
@@ -7,7 +7,7 @@ import { saveSettings } from '../actions';
 export default async function Settings({ searchParams }: { searchParams: SP }) {
   await requireStaff('settings.write');
   const sp = await searchParams;
-  const st = await getSettings();
+  const st = await readSettings();
   return (
     <>
       <div className="admin-head"><h1>Settings</h1></div>

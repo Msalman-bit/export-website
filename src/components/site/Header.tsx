@@ -32,7 +32,7 @@ const Chev = () => (
 type Link = { label: string; line: string; path: string; slug?: string };
 
 export function Header({ locale, t, tx, families, pages, path }: {
-  locale: Locale; t: Dict; tx: Tx; families: Family[]; pages: Set<string>; path: string;
+  locale: Locale; t: Dict; tx: Tx; families: Family[]; pages: ReadonlySet<string>; path: string;
 }) {
   const L = (p: string) => href(locale, p);
   // the links on the site's pages, in the page's language

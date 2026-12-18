@@ -6,7 +6,7 @@ import { LOCALES, LOCALE_NAMES, type Locale } from '@/lib/i18n/config';
 import { sourceStrings } from '@/lib/i18n/dictionaries';
 import { SECTIONS } from '@/lib/i18n/drafts';
 import { textKey } from '@/lib/i18n/tx';
-import { getSettings } from '@/lib/data';
+import { readSettings } from '@/lib/data';
 import { Flash, type SP } from '../ui';
 import { saveTranslations } from '../actions';
 
@@ -24,7 +24,7 @@ export default async function Translations({ searchParams }: { searchParams: SP 
   const i = LOCALES.indexOf(locale) - 1; // the drafts hold [de, fr, es, it, nl]
   const section = SECTIONS.find((x) => x.id === sp.section) ?? null;
   const db = await getDb();
-  const [rows, settings] = await Promise.all([db.select().from(s.translations).where(and(eq(s.translations.locale, locale))), getSettings()]);
+  const [rows, settings] = await Promise.all([db.select().from(s.translations).where(and(eq(s.translations.locale, locale))), readSettings()]);
   const reviewed = new Map(rows.filter((r) => r.status === 'reviewed').map((r) => [r.key, r.value]));
   const strings = sourceStrings();
   const count = (keys: string[]) => keys.filter((k) => reviewed.has(k)).length;

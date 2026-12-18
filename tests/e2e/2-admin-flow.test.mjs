@@ -134,4 +134,45 @@ test('staff sign-in with two-factor, then quotation, order, production and shipm
   assert.match((await get('/admin/users')).html, /value="Test Administrator"/, 'the staff list keeps the new name');
   const renames = (await get('/admin/audit')).html.split('<tr>').filter((x) => x.includes('>staff.rename<'));
   assert.equal(renames.length, 2, 'both renames are in the audit log');
+
+  // the public pages keep what they read in memory (src/lib/public-cache.ts): a product renamed in the admin shows
+  // under its new name on the very next visit, and again under the old one once it is renamed back
+  const products = await get('/admin/products');
+  const pid = products.html.match(/href="\/admin\/products\/([0-9a-f-]{36})"/)?.[1];
+  assert.ok(pid, 'a product to rename');
+  const edit = await get(`/admin/products/${pid}`);
+  const fields = formFields(edit.html, 'Save the product');
+  assert.equal(fields.status, 'published', 'the product is on the public site');
+  const found = await (await fetch(`${BASE}/api/products/search?q=${encodeURIComponent(fields.sku)}&locale=en`)).json();
+  const publicPath = found.results.find((x) => x.sku === fields.sku)?.href;
+  assert.ok(publicPath, 'its public page');
+  assert.ok((await get(publicPath)).html.includes(esc(fields.name)), 'the public page shows the name (and is now kept in memory)');
+  const renamed = `${fields.name} cache check`;
+  r = await submit(`/admin/products/${pid}`, edit.html, 'Save the product', { ...fields, name: renamed });
+  assert.match(decodeURIComponent(r.location ?? ''), /ok=Product saved\./);
+  assert.ok((await get(publicPath)).html.includes(esc(renamed)), 'the new name shows at once');
+  r = await submit(`/admin/products/${pid}`, edit.html, 'Save the product', fields);
+  assert.match(decodeURIComponent(r.location ?? ''), /ok=Product saved\./);
+  const back = (await get(publicPath)).html;
+  assert.ok(back.includes(esc(fields.name)) && !back.includes(esc(renamed)), 'renamed back, the old name shows again');
 });
+
+const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** Every field of the form whose submit button text matches, as the browser would send it unchanged. */
+function formFields(html, buttonText) {
+  const form = [...html.matchAll(/<form[^>]*>([\s\S]*?)<\/form>/g)].find((f) => f[1].includes(buttonText))?.[1];
+  assert.ok(form, `form with "${buttonText}"`);
+  const out = {};
+  for (const [tag] of form.matchAll(/<input[^>]*>/g)) {
+    const name = tag.match(/name="([^"]*)"/)?.[1];
+    if (!name || name.startsWith('$ACTION') || /type="(hidden|file)"/.test(tag)) continue;
+    if (/type="checkbox"/.test(tag)) { if (/\schecked/.test(tag)) out[name] = 'on'; continue; }
+    out[name] = unesc(tag.match(/value="([^"]*)"/)?.[1] ?? '');
+  }
+  for (const m of form.matchAll(/<textarea[^>]*name="([^"]*)"[^>]*>([\s\S]*?)<\/textarea>/g)) out[m[1]] = unesc(m[2]);
+  for (const m of form.matchAll(/<select[^>]*name="([^"]*)"[^>]*>([\s\S]*?)<\/select>/g)) {
+    out[m[1]] = unesc(m[2].match(/<option[^>]*value="([^"]*)"[^>]*selected[^>]*>/)?.[1] ?? '');
+  }
+  return out;
+}

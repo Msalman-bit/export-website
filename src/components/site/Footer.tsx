@@ -16,7 +16,7 @@ const Arrow = () => (
 );
 
 export function Footer({ locale, t, tx, families, pages, path, close, salesEmail }: {
-  locale: Locale; t: Dict; tx: Tx; families: Family[]; pages: Set<string>; path: string; close: Close; salesEmail: string;
+  locale: Locale; t: Dict; tx: Tx; families: Family[]; pages: ReadonlySet<string>; path: string; close: Close; salesEmail: string;
 }) {
   const L = (p: string) => href(locale, p);
   // a page's link in the page's language (the interface's own words, from t, come translated)

@@ -1,4 +1,4 @@
-import { getMarkets } from '@/lib/data';
+import { readMarkets } from '@/lib/data';
 import { requireStaff } from '@/lib/auth/session';
 import { Flash, type SP } from '../ui';
 import { setMarket } from '../actions';
@@ -6,7 +6,7 @@ import { setMarket } from '../actions';
 export default async function Markets({ searchParams }: { searchParams: SP }) {
   await requireStaff('markets.write');
   const sp = await searchParams;
-  const rows = await getMarkets();
+  const rows = await readMarkets();
   return (
     <>
       <div className="admin-head"><h1>Export markets</h1></div>

@@ -6,7 +6,7 @@ import { requireStaff } from '@/lib/auth/session';
 import { can } from '@/lib/auth/rbac';
 import { STATUS_LABEL, allowedNext } from '@/lib/status';
 import { countryName } from '@/lib/inquiry/countries';
-import { getSettings } from '@/lib/data';
+import { readSettings } from '@/lib/data';
 import { hasPasskeyHere } from '@/lib/auth/passkey-request';
 import { Flash, Status, fmt, money, type SP } from '../../ui';
 import { PasskeyConfirm } from '../../forms';
@@ -26,7 +26,7 @@ export default async function InquiryDetail({ params, searchParams }: { params: 
     db.select().from(s.inquiryEvents).where(eq(s.inquiryEvents.inquiryId, id)).orderBy(desc(s.inquiryEvents.createdAt)),
     db.select().from(s.quotations).where(eq(s.quotations.inquiryId, id)).orderBy(asc(s.quotations.createdAt)),
     db.select({ id: s.users.id, name: s.users.name, email: s.users.email }).from(s.users).where(eq(s.users.kind, 'staff')),
-    getSettings(),
+    readSettings(),
   ]);
   const draft = quotes.find((q) => q.status === 'draft');
   const write = can(u.role, 'inquiries.write');
