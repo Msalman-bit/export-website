@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: lanAddresses,
   reactStrictMode: true,
+  // no Next.js "N" button in the corner while developing (npm run dev); errors still open its overlay
+  devIndicators: false,
   // One self-contained server folder (.next/standalone) with only the dependencies it uses;
   // scripts/package-deploy.mjs adds the static files, public/ and the migrations to it.
   output: 'standalone',
