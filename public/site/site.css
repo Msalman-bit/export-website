@@ -1718,3 +1718,23 @@ form:not(.form) { --error: color-mix(in oklab, #d92d20 72%, var(--ink)); }
 }
 @media (width < 1024px) { .toc { display: none; } }
 @media (prefers-reduced-motion: reduce) { .toc a { transition: none; } }
+
+/* ---------- the home FAQ on a computer (owner, 2026-12-18, a photo of a 1366-wide screen: "Miss alignment"): the ball
+   photo ends on the last question's line. It took its own 4:3 height (366px at 1366, ending ~115px under the questions)
+   or, on a big screen, what the screen left (647px at 1920x1080, ~400px under them). Now the questions set the height
+   and the photo fills what the title and buttons leave beside them (about 250px, at least 200); the section ends on
+   its content. Phones and tablets unchanged ---------- */
+@media (min-width: 1024px) {
+  main > section#faq { min-height: 0; }
+  main > section#faq > .wrap.faq-split { grid-template-rows: auto; align-content: start; }
+  main > section#faq .side-photo--faq { flex: 1 1 0; min-height: 200px; aspect-ratio: auto; }
+  main > section#faq .side-photo--faq img { object-position: 50% 45%; }   /* the valve stays in the middle of the strip */
+}
+
+/* ---------- the film hero on a computer (owner, 2026-12-18, a photo of a 1366-wide screen: "Huge empty area on the left
+   top"): the words stand in the middle of the frame's height, level with the ball, not at its foot (the kit's film
+   card). At 1920x1080 they began 640px under the header; now the space above and below them is even. The line in four
+   parts stays at the frame's lower right. Only with the film playing, on a landscape screen from 1024px ---------- */
+@media (min-width: 1024px) and (orientation: landscape) {
+  html.hero-seq main > section.hero--scroll .hero__media { justify-content: center; }
+}
