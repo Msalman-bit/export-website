@@ -11,14 +11,24 @@ staging with PageSpeed Insights (mobile and desktop).
   (loaded after hydration) and the islands that need it (basket, filters, map, forms, studio).
 - Three.js loads only on the studio page, and only when the browser supports WebGL (dynamic import).
 - The hero scroll film is a frame sequence on a canvas: the head asks for the first frame at once, the
-  player loads after hydration and fetches the rest coarse to fine, six at a time, in one of three sets
+  player loads after hydration and fetches the frames coarse to fine, six at a time, in one of three sets
   chosen by screen (lg 1920 px for 1024 px and wider, md 1280 px for high-density phones and tablets,
-  sm 960 px otherwise and on data saver; 4.3 MB, 1.7 MB and 1.2 MB in all). It draws only when the
-  scroll moves and pauses off screen.
+  sm 960 px otherwise and on data saver). In two parts (2026-12-18): first only what the opening needs
+  (the sketch it plays by itself and a coarse sixteenth of the rest, so a fast scroll still finds a
+  frame); the rest only once the visitor scrolls or presses a part. It draws only when the scroll moves
+  and pauses off screen.
   Reduced motion or a window under 600 px tall: the still photograph, one screen, no frames loaded.
 - Images: pre-sized WebP in 3 to 4 widths with `srcset` and `sizes` matched to the layout; the hero is
   eager with `fetchpriority="high"`, everything else lazy and async; width and height set (no layout shift).
-- One font family (Archivo, variable) from Google Fonts with `display=swap`; kit CSS cached 7 days.
+  A lazy picture is fetched once it comes within a screen and a half of the window (the kit's
+  `system.js`, pictures; before 2026-12-18 it fetched every lazy picture after load). Under each lazy
+  concept picture lies its blurred stand-in, about 100 bytes inside the page
+  (`scripts/build-placeholders.mjs` makes `src/lib/media.placeholders.json`; `src/lib/media-blur.ts`), so a
+  scroll faster than the network shows a soft copy instead of an empty frame. The header's menu and
+  search pictures load only when the pointer or focus first reaches the header.
+- One font family (Archivo, variable, latin and latin-ext woff2) served by the site itself
+  (`public/site/fonts/`, `@font-face` at the top of `site.css`, preloaded, cached a year) with
+  `font-display: swap`; no request to Google. Kit CSS cached 7 days.
 - No analytics script before consent.
 
 ## Results

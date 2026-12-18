@@ -333,8 +333,13 @@ function peek() {
       rows.forEach(r => r.classList.toggle('is-on', wide && r === row));
       pics.forEach(p => { p.hidden = p !== pic; });
     };
-    // every photograph is fetched now, so a swap never shows an empty frame
-    pics.forEach(p => { if (p.loading === 'lazy') p.loading = 'eager'; });
+    // every photograph is fetched once the list comes within a screen and a half, so a swap never shows an empty
+    // frame and a visitor who never scrolls this far never downloads them (Monolith, 2026-12-18)
+    const all = () => pics.forEach(p => { if (p.loading === 'lazy') p.loading = 'eager'; });
+    if ('IntersectionObserver' in window) {
+      const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); all(); } }, { rootMargin: '150% 0px' });
+      near.observe(root);
+    } else all();
     show(rows.find(r => pics.some(p => !p.hidden && p.dataset.peekFor === r.dataset.peekTo)) || rows[0]);
     rows.forEach(r => {
       r.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(r); });
@@ -525,9 +530,13 @@ function tone() {
 }
 
 /* ------------------------------------------------------------------ pictures always draw
-   A photograph never shows as an empty frame: once the page has loaded, every lazy image is fetched
-   (so one far down the page is there when a visitor or a screenshot reaches it), and one that fails
-   to load is outlined in red and counted (<html data-broken="n">), like a placeholder. */
+   A photograph never shows as an empty frame: a lazy image is fetched once it comes within a screen and a half of
+   the window, so a scroll finds it there (one scrolled to faster shows its blurred stand-in, the site's Img, for a
+   moment); pictures in the header's menus are fetched when the pointer or focus first enters the header, before a
+   panel opens. A browser driven by a program (navigator.webdriver: the checker, full-page screenshots) still fetches
+   every lazy image once the page has loaded, so one far down the page is there when a screenshot reaches it.
+   One that fails to load is outlined in red and counted (<html data-broken="n">), like a placeholder.
+   (Monolith, 2026-12-18: it used to fetch every lazy image after load for everyone, megabytes a visit.) */
 function pictures() {
   const html = document.documentElement;
   let broken = 0;
@@ -543,10 +552,30 @@ function pictures() {
     if (img.complete && img.getAttribute('src') && !img.naturalWidth) img.decode().catch(() => fail(img));
     else img.addEventListener('error', () => fail(img), { once: true });
   });
-  const eager = () => document.querySelectorAll('img[loading="lazy"]').forEach(img => { img.loading = 'eager'; });
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
-  if (document.readyState === 'complete') idle(eager);
-  else window.addEventListener('load', () => idle(eager), { once: true });
+  const fetchNow = img => { img.loading = 'eager'; };
+  // a deferred picture (the site's Img defer, in a closed menu panel) holds its addresses in data-src and data-srcset
+  const reveal = img => {
+    if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+    if (img.dataset.src) img.src = img.dataset.src;
+    img.removeAttribute('data-src'); img.removeAttribute('data-srcset');
+  };
+  const eager = () => { document.querySelectorAll('img[data-src]').forEach(reveal); document.querySelectorAll('img[loading="lazy"]').forEach(fetchNow); };
+  if (navigator.webdriver || !('IntersectionObserver' in window)) {
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+    if (document.readyState === 'complete') idle(eager);
+    else window.addEventListener('load', () => idle(eager), { once: true });
+    return;
+  }
+  const near = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { near.unobserve(e.target); fetchNow(e.target); }
+  }), { rootMargin: '150% 0px' });
+  document.querySelectorAll('img[loading="lazy"]').forEach(img => near.observe(img));
+  const header = document.querySelector('header.nav');
+  if (header) {
+    const menus = () => { header.querySelectorAll('img[data-src]').forEach(reveal); header.querySelectorAll('img[loading="lazy"]').forEach(fetchNow); };
+    header.addEventListener('pointerenter', menus, { once: true });
+    header.addEventListener('focusin', menus, { once: true });
+  }
 }
 
 /* ------------------------------------------------------------------ guards

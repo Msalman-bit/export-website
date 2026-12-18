@@ -16,6 +16,9 @@ export function HeaderSearch({ locale, searchHref, catalogueHref, families, text
   const [ready, setReady] = useState(false);
   const [hover, setHover] = useState(false);
   const [open, setOpen] = useState(false);
+  // the families' pictures: fetched once the pill is first pointed at or focused, not on every page (the popup is
+  // invisible but on screen, so the browser would fetch them at once)
+  const [seen, setSeen] = useState(false);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Hit[]>([]);
   const [state, setState] = useState<'idle' | 'found' | 'none' | 'error'>('idle');
@@ -96,9 +99,9 @@ export function HeaderSearch({ locale, searchHref, catalogueHref, families, text
 
   return (
     <div ref={root} className="hs" data-ready={ready || undefined} data-state={open ? 'open' : hover ? 'hover' : 'rest'}
-      onPointerEnter={(e) => { if (e.pointerType !== 'mouse') return; clearTimeout(timer.current); measure(); timer.current = setTimeout(() => setHover(true), 100); }}
+      onPointerEnter={(e) => { setSeen(true); if (e.pointerType !== 'mouse') return; clearTimeout(timer.current); measure(); timer.current = setTimeout(() => setHover(true), 100); }}
       onPointerLeave={() => { clearTimeout(timer.current); timer.current = setTimeout(() => setHover(false), 80); }}
-      onFocus={() => { clearTimeout(timer.current); measure(); setOpen(true); }}
+      onFocus={() => { setSeen(true); clearTimeout(timer.current); measure(); setOpen(true); }}
       onBlur={(e) => { if (!root.current?.contains(e.relatedTarget as Node | null)) { setOpen(false); setActive(-1); } }}>
       <form className="hs__field" role="search" action={searchHref} method="get"
         onSubmit={(e) => {
@@ -148,7 +151,7 @@ export function HeaderSearch({ locale, searchHref, catalogueHref, families, text
             <p className="t-label">{text.categories}</p>
             {families.map((f) => (
               <a key={f.href} href={f.href}>
-                <span className="hs__pic">{f.image ? <img src={f.image} alt="" width={48} height={48} loading="lazy" decoding="async" /> : null}</span>
+                <span className="hs__pic">{f.image && seen ? <img src={f.image} alt="" width={48} height={48} decoding="async" /> : null}</span>
                 <span className="hs__name">{f.name}</span>
               </a>
             ))}

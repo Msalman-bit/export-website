@@ -6,6 +6,7 @@ import { pageMeta } from '@/lib/seo';
 import { PageShell } from '@/components/site/PageShell';
 import { Img } from '@/components/site/Img';
 import { CatalogueFilter } from '@/components/site/CatalogueFilter';
+import { blurStyle } from '@/lib/media-blur';
 import { pic } from '@/lib/media';
 import { shortLine } from '@/lib/text';
 
@@ -62,6 +63,7 @@ export default async function FamilyPage({ params, searchParams }: Props) {
           lang: tx.lang(p.name) ?? tx.lang(p.summary),
           constructions: constructionKeys(p.construction), studio: !!p.studioModel,
           href: `/${locale}/products/${f.slug}/${p.slug}`, image: p.images[0] ? { ...p.images[0], alt: tx.has(p.images[0].alt) ? tx(p.images[0].alt) : tx(p.name) } : null,
+          blur: blurStyle(p.images[0]?.url),
         }))}
       />
       {f.body || f.image ? (

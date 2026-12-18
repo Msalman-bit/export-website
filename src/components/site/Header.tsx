@@ -95,10 +95,12 @@ export function Header({ locale, t, tx, families, pages, path }: {
       ))}
     </div>
   );
-  // the picture tile that fills the rest of a panel (columns 7-12): one of the site's pages, its photograph over its words
+  // the picture tile that fills the rest of a panel (columns 7-12): one of the site's pages, its photograph over its words.
+  // Deferred (Img): fetched when the pointer or focus first enters the bar, before a panel opens (system.js, pictures),
+  // never on a visit that does not reach for the menu
   const tile = (p: { path: string; url: string; alt: string; title: string; line: string }) => (
     <a className="menu-card menu-card--feature span-6 start-7" href={L(p.path)} {...here(p.path)}>
-      <div className="panel"><Img className="frame__img" url={p.url} alt={tx(p.alt)} eager sizes="600px" prefer={960} /></div>
+      <div className="panel"><Img className="frame__img" url={p.url} alt={tx(p.alt)} defer sizes="600px" prefer={960} /></div>
       <span className="t-card">{tx(p.title)}</span>
       <span className="t-small muted">{tx(p.line)}</span>
     </a>

@@ -7,7 +7,9 @@ import { clientTx } from '@/lib/i18n/fill';
 
 type Opt = { value: string; label: string };
 /* name, summary and typeName come in the page's language; lang is "en" when they had no translation */
-type Item = { id: string; name: string; sku: string; summary: string; type: string; typeName: string; lang?: string; constructions: string[]; studio: boolean; href: string; image: ProductImage | null };
+type Item = { id: string; name: string; sku: string; summary: string; type: string; typeName: string; lang?: string; constructions: string[]; studio: boolean; href: string; image: ProductImage | null;
+  /** the picture's blurred stand-in, from the server (media-blur.ts), under the lazy picture */
+  blur?: React.CSSProperties };
 
 /* The family's filters: type and construction (checkboxes), "configurable in the studio" and the count.
    The state is kept in the URL, so a filtered list can be shared and the back button works. */
@@ -101,7 +103,7 @@ export function CatalogueFilter({ locale, labels, text, types, constructions, pr
               const im = pic(p.image?.url, 640);
               return (
                 <a key={p.id} className="card tile" href={p.href} lang={p.lang}>
-                  <div className="tile__media">{im ? <img src={im.src} srcSet={im.srcSet} sizes="(max-width: 639px) 50vw, 300px" width={im.width} height={im.height} alt={p.image?.alt ?? p.name} loading="lazy" decoding="async" data-source={im.generated ? 'stand-in' : 'client'} /> : null}</div>
+                  <div className="tile__media">{im ? <img src={im.src} srcSet={im.srcSet} sizes="(max-width: 639px) 50vw, 300px" width={im.width} height={im.height} alt={p.image?.alt ?? p.name} loading="lazy" decoding="async" style={p.blur} data-source={im.generated ? 'stand-in' : 'client'} /> : null}</div>
                   <div className="tile__head"><h2 className="t-card">{p.name}</h2></div>
                   <p>{shortLine(p.summary)}</p>
                   <p className="sku">{p.typeName}, {p.sku}</p>

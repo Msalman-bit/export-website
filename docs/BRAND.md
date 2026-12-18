@@ -31,7 +31,7 @@ The interface is about 95% neutral; lime is spent where it reads (on obsidian) a
 
 ## Type
 
-Archivo (Google Fonts, SIL Open Font License), one family: headlines at 82% width and weight 400 with tight
+Archivo (from Google Fonts, served by the site itself; SIL Open Font License), one family: headlines at 82% width and weight 400 with tight
 tracking; text at normal width, 400 and 500. Sentence case everywhere; no tracked capitals in the interface.
 
 ## Photography

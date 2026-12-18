@@ -1,0 +1,427 @@
+{
+ "custom-embroidery": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlIAAABXRUJQVlA4IEYAAACwAQCdASoMAAwAAsBMJQAAU4FN/7QAAM3752tG1e+UBdIhxb93HRL3ZP67oekcnIQ/eCqH0/H9ERA/BKvyiv+bMF31gAAA"
+ },
+ "custom-football": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRlIAAABXRUJQVlA4IEYAAADQAQCdASoKAAwAAsBMJYwAAl2DF0K4AAD2bIFRZvR7areUzSr3HrJxjeMWT2237EnbmvUXEsIU2OxPFKn137CAwkBzgAAA"
+ },
+ "custom-range": {
+  "w": 12,
+  "h": 9,
+  "b64": "UklGRlYAAABXRUJQVlA4IEoAAADwAQCdASoMAAkAAsBMJZwAAsWOBOTlvgAA/vXwfhlc27KLunVFu9aCGjZb2AU7eNCS+Elu26c2AfpagQMTFOHppFFs1wD5AA4AAA=="
+ },
+ "faq-valve": {
+  "w": 12,
+  "h": 9,
+  "b64": "UklGRkwAAABXRUJQVlA4IEAAAADQAQCdASoMAAkAAsBMJaQAAn/F1kHL8AD+idbSjqF9pvkq/RNmnv6oer0mL5W0ttoPQQvfzDaNggZy0OgkAAAA"
+ },
+ "faq-valve-phone": {
+  "w": 6,
+  "h": 12,
+  "b64": "UklGRkYAAABXRUJQVlA4IDoAAADwAQCdASoGAAwAAsBMJaQAAxPDrrWbRwAA+GP8ss0bhpLGi+qndTKETR/I1tvKIV1vQzcFCYDfoAAA"
+ },
+ "hero-football": {
+  "w": 12,
+  "h": 7,
+  "b64": "UklGRkoAAABXRUJQVlA4ID4AAACwAQCdASoMAAcAAsBMJaQAAlvHfPqAAP77jIP5QSPbpvyID81X7L/6uYtz2ussVvFjgucM68uQz28fGAAAAA=="
+ },
+ "hero-football-phone": {
+  "w": 7,
+  "h": 12,
+  "b64": "UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoHAAwAAsBMJZwAAvxWGh2uiAAA/vG6aqQxXl4Tj3eCU5YQ+++dRlLbHCNmq5J1UnQqIqhcURuoBl9oTaGgAA=="
+ },
+ "intro-panels": {
+  "w": 12,
+  "h": 9,
+  "b64": "UklGRloAAABXRUJQVlA4IE4AAADQAQCdASoMAAkAAsBMJaQAAvuWgR8AAAD8IjQ0pSf4B+2/BZmMrQduLDIoqfti5qgfTAkDyt/qbFAYDku2OLoeX8cZfL7Afz0EefEYAAA="
+ },
+ "intro-stitching": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoMAAwAAsBMJaQAD4lw5g8iYVAA/tYZPa9lgJ68lGH9MhpXdmN2SZHUb00TcX3SeNeMuNu5/AvE41ZzLl5LboigAAA="
+ },
+ "intro-thread": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoMAAwAAsBMJZwAAt4+5+KPWeAA/u8vffwlRvYsr8flA1l5AWlx2BkLlWZ/ebaWmPs7B3lJg9LC1yLbv4QAAA=="
+ },
+ "nav-footballs": {
+  "w": 12,
+  "h": 7,
+  "b64": "UklGRlQAAABXRUJQVlA4IEgAAADQAQCdASoMAAcAAsBMJZwAApt4P1oMAAD+8VVfIDF+TarDNz4l2Tf6AU5KRXFccKE1lBkxxHP5eQDB7i6kkeluTADZA84oAAA="
+ },
+ "p-activewear": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlIAAABXRUJQVlA4IEYAAADQAQCdASoMAAwAAsBMJaQAAueK+z+cAAD+0rfn7HeX/im/OcQkVVsJJ7OF8Fe9YZ5eyRHe3BBL8N/ER7htWKftv8P0AAAA"
+ },
+ "p-agility-ladder": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRkwAAABXRUJQVlA4IEAAAADQAQCdASoMAAwAAsBMJZQAApuhee4uQAD+yqxGXto2iBYsdSXlWSJFBuOxwsTXwZJmU0azCZzKYEz2oM0d9lAA"
+ },
+ "p-badminton-cover": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoMAAwAAsBMJaQAAueDLMAVIAAA/viSaOjrvFzSkMUJMun56cMjr15Wmnueod67M2q3MdPoAAA="
+ },
+ "p-ball-bag": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlIAAABXRUJQVlA4IEYAAADQAQCdASoMAAwAAsBMJaQAAls00akQ4AD5eQmEvk1isVO+0ArBRA0Q+b8wp/+oDEb/2ss8BTt260BnULrDFe3RafXi2AAA"
+ },
+ "p-batting-gloves": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmAAAABXRUJQVlA4IFQAAAAwAgCdASoMAAwAAsBMJZwAD46wz4pLPwYQAAD++KnZAPmjl0tDk8Vwb3PefaUJkfTLAjOAc8kl0bYFSoDgZu5CyEvCbj0To7XGiYbUhoeNTmcCAAA="
+ },
+ "p-batting-pads": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmAAAABXRUJQVlA4IFQAAAAwAgCdASoMAAwAAsBMJaQAD48Qhoa4D5DCAAD+9Ma4O23jnCWdnQCmlrDXPNU+b9sywgcZ8ldLTDuAIUo7kC+8IaTRs4xDaHi0IPe1rkIyYYAAAAA="
+ },
+ "p-bibs": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRnIAAABXRUJQVlA4IGYAAAAwAgCdASoMAAwAAsBMJbACdAD2OJzj5+stgAD+lQ/NOZXXzOl2nlsPv81OV88b5DlNoY9bS/K4FSGpH/euQprRlLRIawe+eNz44wVhwlo9Uzv/aOTn27DdiM1mXYSQ0dQBm7/UAAA="
+ },
+ "p-boxing-gloves": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlgAAABXRUJQVlA4IEwAAADQAQCdASoMAAwAAsBMJaQAAknomx4AAAD+3beTbfNOGQDN6B6yJtC3pkuJLRgIrNoecTvMf85ckY2JhW9ULdvdA8s/DYAL07qqgAAA"
+ },
+ "p-boxing-gloves-detail": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlIAAABXRUJQVlA4IEYAAACwAQCdASoMAAwAAsBMJZQAAt0LpqcAAP70kaAHfslX/F/bbiN6XoXOvT7NQ3ttqkG1MiU5v0+SKyh0YE+7VvvoAJbyDAAA"
+ },
+ "p-boxing-headguard": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRloAAABXRUJQVlA4IE4AAACwAQCdASoMAAwAAsBMJZwAAo5/9U9oAP7vkM61vvLFCTFYqECXjusWdm4Y9+f3yf2iydlQ8Wp00diCNgJ1wSHxLR3x4zhqFTb4BtIAAAA="
+ },
+ "p-compression-top": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRk4AAABXRUJQVlA4IEIAAADwAQCdASoMAAwAAsBMJaQAAl3P6mx5LgAA/uiK81tRXYST4pYS4a5Aniu+rHMUqa+Nl8MR75ROXMoA+L0llMAAAAA="
+ },
+ "p-cones": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmAAAABXRUJQVlA4IFQAAADwAQCdASoMAAwAAsBMJQAO0dBRMb4sM0AA/vn7up2r2vcyX18QNHt5/6Tzov/mNbfVZr7FgqDIXsgWowa8tOmgrFfTxmp4dyV++PgvENslF4loAAA="
+ },
+ "p-cricket-ball": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmAAAABXRUJQVlA4IFQAAADwAQCdASoMAAwAAsBMJZACw7Dbb1cbuZAA/u5s/g/PblW6CgO6ZPf0CnYlPbHgXS8uygYc9+G+KUffXu+hcS6wGVARHO0KQvvVo23D9WfUDZs4AAA="
+ },
+ "p-cricket-bat": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAAAQAgCdASoMAAwAAsBMJZwAD4cuyD343UzgAP70X+B8kc/yRffCVbcgFv7ZSsvsi5di+h3AFNzgLdqX1Oc3+Dq26EcHC7kfg9u+CkfLa6g4AA=="
+ },
+ "p-custom-teamwear": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlYAAABXRUJQVlA4IEoAAACQAQCdASoMAAwAAsBMJZwAApXeEAAA/q0mfmiZBkfYTnR/5aTrE844tXhhn02hzl+H6SBnpxvKGBv1Q1bNqd0lNeOiVdmAAEkAAA=="
+ },
+ "p-focus-pads": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRloAAABXRUJQVlA4IE4AAAAQAgCdASoMAAwAAsBMJZQAAt0K8+9wFCQAAPqf6YRDU3wD2R/9ILKCDoBAV3ZYZq2kVJKKPJjPNZJ217O1X/PtuV2RzINalMc8VLn4AAA="
+ },
+ "p-football-kit": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRkwAAABXRUJQVlA4IEAAAACQAQCdASoMAAwAAsBMJaQAAlhCXAAA9ndRf/bmlofO+e5b+yorUbL/WzH5ZSDs5mYe3ze335CM7lvfN+oBAAAA"
+ },
+ "p-football-kit-detail": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAADQAQCdASoMAAwAAsBMJagAAl24SEkgAAD+3hOM+oXMQ7Mk0waEZLzaojL1DkWIbpdqic7c9KS3dD3dfqQ+We306sV08qrwWnJrn/7MZqAAAA=="
+ },
+ "p-futsal-football": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmoAAABXRUJQVlA4IF4AAAAQAgCdASoMAAwAAsBMJYgAAudmemt/w3wAAM4/j6MuOlZEflqPt0QNnxvf1AJdFLvq3faBeIt+r855QIQCXipzd1bKmB2DXLOoHMR88yf+c49I5KyPzFHE3795dwAA"
+ },
+ "p-goalkeeper-gloves": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAADwAQCdASoMAAwAAsBMJZwAD4tNX+74RUAA/qzc5chRBNH5AXgS/aMW/Ew2G/Q1KrmYT7ztBr4m0G2qKk0abuBz4beAx/2GFVlGdt+0AAkAAA=="
+ },
+ "p-goalkeeper-gloves-detail": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmQAAABXRUJQVlA4IFgAAAAwAgCdASoMAAwAAsBMJZwAD4/QNUL0rbimAAD+9v0nxRQeyVuJOo7rrL3/TIlYedymv/dxcsJ5MHG9qp7BrFeggghIVwDW9Z1Cj22z5sukHN0LBLSSYEAA"
+ },
+ "p-hand-stitched-football": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmAAAABXRUJQVlA4IFQAAADwAQCdASoMAAwAAsBMJaQAAxYTZCLtOcAA/uH1vMnslS0VJ5uxh+xRwcPPDteJhnBVQRajIJcm1v17+k+CS1ad5xVe1C0Bc34a9J6d2eRcj21/AAA="
+ },
+ "p-hand-wraps": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRkAAAABXRUJQVlA4IDQAAACwAQCdASoMAAwAAsBMJZwAAud/D+4AAP73xgTHEGWdSWSqCEEb/7Yf28ZPGAB9lKGQAAAA"
+ },
+ "p-holdall": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRkgAAABXRUJQVlA4IDwAAADQAQCdASoMAAwAAsBMJaQAAu0aTbSAAAD+5TRWARISJOGF2R6GcUP6dVc5ABMDbQw8uRf3qBgesopQAAA="
+ },
+ "p-hybrid-football": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlgAAABXRUJQVlA4IEwAAADwAQCdASoMAAwAAsBMJaQAAsRA+BMToRAA/vXZnxPrdosxq/ziS41nBbgPO9kZztUyfK9N0BDT3Bh6vBk1wXzZDjUPOmBxyuKfAAAA"
+ },
+ "p-junior-futsal-ball": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmoAAABXRUJQVlA4IF4AAAAQAgCdASoMAAwAAsBMJQAO0ABRhve8/wBAAP752NEfvTWWnwiN4Ga2B43Ua5LtRR69ECN3PawegvlRMW/Nlx+s/XQE4pFjoW+QIzp2Ah/KL/lz7jKxTT5fQ7EMAAAA"
+ },
+ "p-junior-handball": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlAAAABXRUJQVlA4IEQAAAAQAgCdASoMAAwAAsBMJQAO0ABR0zV2EiwAAP76keUL2fAaZsd/bX7XmATaJ5UbycUdcpezf5pjnBy//5Tiou5jZJgAAA=="
+ },
+ "p-lifting-belt": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAAAwAgCdASoMAAwAAsBMJaQAD42O1Lcr0ggTQAD+aMumKtEAUqE8bPDmhKktnaWruTDo26AIiKv9XAUyohtB4l4ILZoOpjg4ea8mt7P8zlYAAA=="
+ },
+ "p-lifting-straps": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlIAAABXRUJQVlA4IEYAAADwAQCdASoMAAwAAsBMJaQAAl2y6CD/44AA/PwFXxtq934+TaEad5axaNbtPTOZHwgUpisCy/BIVLmfpMYiD64K8z2pgAAA"
+ },
+ "p-machine-stitched-football": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRnAAAABXRUJQVlA4IGQAAAAwAgCdASoMAAwAAsBMJZwAD4hQ7Hswt76eIAD+1Re9ZY5nyC6BRAV81WbXCwifJVUuBfKi18tWIjc9EsUYAG4tMZEt2tX3S39dAg9zKaJOXPwuEeJPKTGfV+ABh5x8ECTovYAA"
+ },
+ "p-machine-stitched-football-detail": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRl4AAABXRUJQVlA4IFIAAADwAQCdASoMAAwAAsBMJQAAX4X+sPalZKAA/tYlXdCcP9qqxOJcRCQdEralr8750mFny5hQLKYjuEv7596QruT/eBZoB+VsApPqQBn4CGWgAAAA"
+ },
+ "p-match-football": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmoAAABXRUJQVlA4IF4AAADwAQCdASoMAAwAAsBMJaQAAv9XkAb/0AAA/vQQxudS0WWA0otiELNc0nxXFx972mqrqyt2i3dZO+5H5uFjOg/X2RAFLkvNuQ9BvQcNQGDxC8ttKfVTfNpFYn8DI6AA"
+ },
+ "p-match-football-detail": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmwAAABXRUJQVlA4IGAAAAAQAgCdASoMAAwAAsBMJaQAD43uLWzBJpuAAP7nr/NC8EzIpFiN6Liy1HsPn0n9IVyHUk4Rue5sortEZQjf8e5odK+NsNYnl78f/XbaZshY+BqUs19K4U0GCUBMcNnIAAA="
+ },
+ "p-match-handball": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAADQAQCdASoMAAwAAsBMJQAAU6oXU4knbAD9x4PxGci1e8gDbHx/5RYy/l/lfVU5U2j9/gXVs6TYVjQ02VZrZAlnIoMNMv5+pKx+kv3iq9xQAA=="
+ },
+ "p-match-rugby-ball": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAAAQAgCdASoMAAwAAsBMJZwAAxdV+6QnQOwAAPyP/uOvPB9K39Zln4CUMEDmwcg2QWLz6mWjDmxxdL9wvObWMgur7dbe85U+4E6LWMqPXwRAAA=="
+ },
+ "p-mini-football": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmgAAABXRUJQVlA4IFwAAADwAQCdASoMAAwAAsBMJQAO0ABaXibkA4AA/vJzkzo8NUj3f/FVxjbxTvnbLqPlJBWSUjzWXQtKn3Uekdu6ve2pHPLoNU2Gm3pwU04EqsoMLamP36c2uv49mjVAAA=="
+ },
+ "p-mma-gloves": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlgAAABXRUJQVlA4IEwAAAAQAgCdASoMAAwAAsBMJaQAAujdTDkmaQAAAP75XrzLJqzbKe7QeHsHJ3CXuW8vEOZUkBHRreccEetTsj5a12e73nvWLcFh51QBMAAA"
+ },
+ "p-padel-cover": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRkYAAABXRUJQVlA4IDoAAADQAQCdASoMAAwAAsBMJaQAApx3/QzwAAD++VDfRF7hNpbUaNmj8KB3+03HUVf2IiihzqtNcjHBQAAA"
+ },
+ "p-punching-bag": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRk4AAABXRUJQVlA4IEIAAADQAQCdASoMAAwAAsBMJaQAAlcr1boyAAD9xMQlg2b+k0XNTr6D8AAtBce3HKUin0hSp/s73G3T0n3iBouh99skAAA="
+ },
+ "p-resistance-bands": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoMAAwAAsBMJaQAAxf/r29vOgAA/vG31z90d/cC4PXG32EGukYTYwG1sk6HXb62t8G5rptRm6PXmqQQQQAAAA=="
+ },
+ "p-rugby-headguard": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlAAAABXRUJQVlA4IEQAAADQAQCdASoMAAwAAsBMJZwAAtzdHgAHwAD2scsn+fOOprZOyQrKYzj52+qWwuKuzjdHKH3JTq0jUSsePWb4XR1BPloAAA=="
+ },
+ "p-shin-guards": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRloAAABXRUJQVlA4IE4AAADwAQCdASoMAAwAAsBMJZwAD4qQPMGNdJAA/DQNaK6HUnGJ4ZXZkfaDdeaNW1BQhHTzfwQKnr9RYPqigxd+lJw6aLlrY/u0LqMOZ1EAAAA="
+ },
+ "p-shin-guards-detail": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRk4AAABXRUJQVlA4IEIAAADQAQCdASoMAAwAAsBMJaQAAlw4S4HiQAD+9do32FtjhfffXoggzGbq7KOviZTnbVowpUS927oUnBr7KX/rhWPygAA="
+ },
+ "p-tennis-bag": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRk4AAABXRUJQVlA4IEIAAADQAQCdASoMAAwAAsBMJaQAAlqJClLwAAD+6KvE2fBu6395J/jTLsQEAActMch/4yAKAmtxPqEd+Paf8layK49AAAA="
+ },
+ "p-thermo-football": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRloAAABXRUJQVlA4IE4AAADwAQCdASoMAAwAAsBMJaQAAlxPj/3Bh6QA/t4EyPUOHR+RNUrbpttG2R+69i+41S3OAcc0fguwC8wnRSKhxLyaNmFdIL6iygV8AMFl4AA="
+ },
+ "p-tracksuit": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRj4AAABXRUJQVlA4IDIAAACwAQCdASoMAAwAAsBMJaQAAp3QzAMAAPwqHMr4KeFZg5wOAnlaGTPgIuelU7sqqMAAAA=="
+ },
+ "p-training-football": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlIAAABXRUJQVlA4IEYAAACwAQCdASoMAAwAAsBMJaQAAlvQX5wAAP76kjXK8CPP/kEPsDe/xMCY9NsLpOISG5SjO6IhZTZ9YRxw9gHq2J6/4vK+eAAA"
+ },
+ "p-training-football-detail": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRkwAAABXRUJQVlA4IEAAAADwAQCdASoMAAwAAsBMJaQAAt0Dtb/gmQAA/oYHiw5/58OgHq7QEad9CL20UhyMPmDO+x7Rd9pcPj1b9xTIAAAA"
+ },
+ "p-training-futsal-ball": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoMAAwAAsBMJaQAD4VNZJlNmlOAAP7im6cfqeGXkuS094Kvru5dHmk6+6q3pL/IXNE4VNx9HN+PvZ6IOn+UoJgvfu25Pg8vy6hnRDDgAAA="
+ },
+ "p-training-handball": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRjwAAABXRUJQVlA4IDAAAABwAQCdASoMAAwAAsBMJaQAAls9oAD++pHrbMNkeLXN9bJzLmf5i30oVvL6xmgsAAA="
+ },
+ "p-training-rugby-ball": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAADQAQCdASoMAAwAAsBMJaQAAiDzG2FIAAD++RhitwRGLK/+MnEZnrkA8kGgFrUiK8/X5uV3UDN93tLTwkDk/UEp2dqqo9hsytx6JOT7oCwAAA=="
+ },
+ "p-training-top": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRk4AAABXRUJQVlA4IEIAAACQAQCdASoMAAwAAsBMJaQAAktna+AA/fB9sv62m3qZee3jzbx/hWEEeSZmKUZ4bAEgUQfv3mvLDw/tJ3Ho7I+AAAA="
+ },
+ "p-weightlifting-gloves": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmgAAABXRUJQVlA4IFwAAADQAQCdASoMAAwAAsBMJYwAAlRtXdMwAAD+bSGj/i4qZvV17uuZQB1sDFzTQK6pkeXq/6sfrNLw+mwXzfZ1c0AVWT/hShsNUG8mCwcAP+dhnhDcDItjYX36boAAAA=="
+ },
+ "p-wicketkeeping-gloves": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRlQAAABXRUJQVlA4IEgAAAAwAgCdASoMAAwAAsBMJaQAD45QcLzWSEkOAAD+inVTj4VzNlki/432vJmjBeaRm8a3RabmQv5Jh0lSoBTYvcPJvgJ3N3wAAAA="
+ },
+ "p-wrist-wraps": {
+  "w": 12,
+  "h": 12,
+  "b64": "UklGRmAAAABXRUJQVlA4IFQAAADwAQCdASoMAAwAAsBMJYwAAlbcZ9+JagAA/Du6zBEzj2vtrPjI5PruKwXr0lyIKUYmE2GwfV99O87pO+euvQobFbHOl80WyuTRek38or/m194MMAA="
+ },
+ "process-inspection": {
+  "w": 12,
+  "h": 9,
+  "b64": "UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoMAAkAAsBMJaQAAu1+0eXl6AD+0P+6tljY+7zgRtHyGolQ98VkgD8+JokH/dGxid9UQRK6qmw1zB5eG0rU4IJCsKAAAA=="
+ },
+ "process-materials": {
+  "w": 12,
+  "h": 9,
+  "b64": "UklGRmQAAABXRUJQVlA4IFgAAADQAQCdASoMAAkAAsBMJYgAAvh5WuvHwAD9AzYt/9e5yDztt1klVYncpfY1GOuuSZV8Dt+GXC/tAIFBn9fpYdEJmWxbn2re1rFZ749rLnQbS8bQt/yAAAAA"
+ },
+ "process-packing": {
+  "w": 12,
+  "h": 9,
+  "b64": "UklGRkwAAABXRUJQVlA4IEAAAADwAQCdASoMAAkAAsBMJZQC7AELYArKVsAA/s+DP9/D2fTUtjcl8QI7RQ2zO11PFmHjwZhIO3KRWFJlJPo0zAAA"
+ },
+ "process-prototype": {
+  "w": 12,
+  "h": 9,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAAAwAgCdASoMAAkAAsBMJaQAD4ARdSQ0FLxUAAD+reSEKfwawA+wUp/Hs3QnL/bPD2GtuO3bLsv+eXraMPZllT/HHmX40Km93/j7IzmyAAAAAA=="
+ },
+ "quality-seam": {
+  "w": 12,
+  "h": 5,
+  "b64": "UklGRjoAAABXRUJQVlA4IC4AAACwAQCdASoMAAUAAsBMJaQAAveDbVwAAPlw2YVR7+GI6gRSOzHoFduwrCpFcAAA"
+ },
+ "quality-seam-phone": {
+  "w": 8,
+  "h": 12,
+  "b64": "UklGRjwAAABXRUJQVlA4IDAAAACwAQCdASoIAAwAAsBMJaQAAuafS3CAAPaxzL+ACDX6ktZ1KHOYesS2l2pC7OigAAA="
+ },
+ "range-accessories": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAACwAQCdASoKAAwAAsBMJQAAU53YiuWAAP6IocHnc+RlJ++rI0xQk789dYok7tZyeelpVaWOux0VpFDY/ojCnkeFdbPzQserKRnf5Zh4VgAAAA=="
+ },
+ "range-combat": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRmYAAABXRUJQVlA4IFoAAACQAQCdASoKAAwAAsBMJZQAAsaQUAAA/k+6WPflYFNVI2P9RVti5sijPw3Q8V765wOrZzQhlHro3NlVY8yLxtS+U7j1Z2wCoe4jPqnBVMiibDcDIuAtefcAAAA="
+ },
+ "range-cricket": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRlwAAABXRUJQVlA4IFAAAADwAQCdASoKAAwAAsBMJZwAAsf7pt20jAAA/k9Pof/iQQ2xKTcq/p/9Y+Fqp5x7pNAmWQt8vDsh7i/eFaZI+sEZii8UDFmLSaqMvAAAWMAAAA=="
+ },
+ "range-fitness": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRlQAAABXRUJQVlA4IEgAAADQAQCdASoKAAwAAsBMJaQAApx1hLQ2AAD+6kTW5X/i2Css+6qbiE5r3F++6Q+Fd4k1qqsYjBbQWyF3XSsVVNgALdg8AxgAAAA="
+ },
+ "range-football": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRk4AAABXRUJQVlA4IEIAAADQAQCdASoKAAwAAsBMJaQAAu0UlDoGgAD++ow4abP6qLFiWLW4E/4X3f332Gacp0FyHwfatho0qd/OZHe2b6aAAAA="
+ },
+ "range-futsal": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRmYAAABXRUJQVlA4IFoAAAAwAgCdASoKAAwAAsBMJYwAAxYUVH4FtFJ1gAD+imGpgPrCVsfOgdidTyC1MUX9FeUpsnoSmwTSxAt+F5qHoEwJ/WSR7AxTZHjYgIQg2zsKgfhVbfm3e5NEkAA="
+ },
+ "range-handball": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRloAAABXRUJQVlA4IE4AAACwAQCdASoKAAwAAsBMJZQAApXtS1AAAP7Snm/VNP/3sDuFon6f9pUXq9CRky/9L9Ppp6GaWsXBrJh1/WyjHKKLj7khRspr/UJatUHYAAA="
+ },
+ "range-racket": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoKAAwAAsBMJQAAS5Y0hwwBIAD+9LSvOkI8VIEiO6qU7cD4JgWbHZ52lyYsTtettSrYFbwetYX6VY9My4qssZQ1ttAAAA=="
+ },
+ "range-rugby": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoKAAwAAsBMJZwAAl3YFbp2fIAA+OALbnGvFC+01q20nHcK/M+H/qDRV9MpBlJYg9PKwDNfdNNhVygAI8cYAA=="
+ },
+ "range-sportswear": {
+  "w": 10,
+  "h": 12,
+  "b64": "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoKAAwAAsBMJaQAAtz1kVh+AAD++Gk5xO5VfVPFFX3KpBBh7xTPTiS5QAA="
+ },
+ "studio-hero": {
+  "w": 12,
+  "h": 7,
+  "b64": "UklGRlQAAABXRUJQVlA4IEgAAACQAQCdASoMAAcAAsBMJZwAAq3gkwAA/vNjb5ll/iYpqv7piOzqYeK57Y7O1zfHLkp4YV29edXk4dNFP782Fe3aAbNiQC/EFAA="
+ },
+ "terms-swatches": {
+  "w": 12,
+  "h": 9,
+  "b64": "UklGRmIAAABXRUJQVlA4IFYAAADQAQCdASoMAAkAAsBMJZQAAzwUIswEQAD8MNXBX+7IBNmP49lph0wOPfuHevynojdcKk1jiGoZHGMe/FBsrhHpbnvks/Ij1iMOsFKa7pnfH3eqC/YAAA=="
+ },
+ "terms-swatches-phone": {
+  "w": 5,
+  "h": 12,
+  "b64": "UklGRmYAAABXRUJQVlA4IFoAAADQAQCdASoFAAwAAsBMJbAC7AEOZcRLgAD+Birz01IJtJdXDI0ZpNmaJ4vGme/yx1GAV4uX/BsivL9rTj3rGBsZz5F+6gh0Wor0P/JxltYWvSn1tLPb53wcwAA="
+ }
+}

@@ -15,9 +15,11 @@
    is. Frames that take too long to arrive: the sketch is shown finished. A visitor saving data: it does not play, and the
    scroll draws the sketch too.
 
-   Loading: the first frame first, then every second frame of the sketch (it plays first, and starts with those), then
-   every 16th of the film, the sketch's others and the rest coarse to fine. A visitor who scrolls early turns what is
-   left into plain coarse to fine, so the scrub works at once and sharpens as frames arrive. Drawing: the nearest loaded frames, cross-faded,
+   Loading, in two parts. At once: the first frame, then every second frame of the sketch (it plays first, and starts
+   with those), every 16th of the film (a rough outline of all of it) and the sketch's others. The rest, coarse to fine,
+   only once the visitor scrolls or presses a part of the line: a visitor who reads the first screen and leaves never
+   downloads the film they did not watch (on a computer about 4/5 of its frames). A visitor who scrolls early turns what
+   is left into plain coarse to fine, so the scrub works at once on the outline and sharpens as frames arrive. Drawing: the nearest loaded frames, cross-faded,
    only when the position changes; paused off screen and in background tabs. */
 
 type SetInfo = { width: number; height: number; count: number };
@@ -113,6 +115,8 @@ export function mountHeroSequence(o: {
   let playFrom = 0, playSeconds: number = SELF_PLAY.seconds, replayAt: number | null = null, replayAsked = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let queue: number[] = [];
+  // the second part of the frames, loaded from the visitor's first scroll or press (more())
+  let rest: number[] = [];
 
   // AVIF frames: a browser that cannot decode them fails on the first frame, and the hero stays the still photograph
   const src = (i: number) => `${BASE}/${setId}/${String(i + 1).padStart(4, '0')}.${ext}`;
@@ -224,6 +228,7 @@ export function mountHeroSequence(o: {
   const readScroll = () => {
     // a step asked for again while the page was further down: drawn once the scroll is back at the top (within 2.5 s)
     if (replayAt !== null && scrolled() <= 0.0005) { if (performance.now() - replayAsked < 2500) { follow(); replay(replayAt); return; } replayAt = null; }
+    if (scrolled() > 0.0005) more();
     if (auto === 'done' || scrolled() > 0.0005) follow(); else wake();
   };
 
@@ -274,6 +279,7 @@ export function mountHeroSequence(o: {
   /* to where a part of the film begins; a part inside the sketch (before the top of the page) is drawn again from its
      start, once the page is back at the top */
   function toStage(stage: number) {
+    more();
     const from = stage <= 0 ? autoFrom : stages()[stage - 1];
     if (ready && from < autoTo - 0.0001) {
       if (scrolled() <= 0.0005) { replay(from); return; }
@@ -303,23 +309,26 @@ export function mountHeroSequence(o: {
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
   const onVis = () => { if (!document.hidden) wake(); };
 
-  /* the order frames load in, six at a time: 0; every second one of the sketch, when it may play by itself; every 16th
-     of the film; the sketch's others; then the rest, every 8th, 4th, 2nd, 1st */
+  /* the order frames load in, six at a time, in two parts. first: 0; every second one of the sketch, when it may play
+     by itself; every 16th of the film and its last; the sketch's others. rest (more()): every 8th, 4th, 2nd, 1st */
   function order(n: number) {
     const seen = new Set<number>(), out: number[] = [];
     const add = (step: number, end: number) => { for (let i = 0; i < end; i += step) if (!seen.has(i)) { seen.add(i); out.push(i); } };
     const sketch = auto === 'wait' ? Math.ceil(SELF_PLAY.until * (n - 1)) + 1 : 0;
     add(n, n);
     for (const step of [8, 4, 2]) add(step, sketch);
-    add(16, n); add(1, sketch);
+    add(16, n);
+    if (!seen.has(n - 1)) { seen.add(n - 1); out.push(n - 1); }
+    add(1, sketch);
+    const first = out.length;
     for (const step of [8, 4, 2, 1]) add(step, n);
-    if (!seen.has(n - 1)) out.push(n - 1);
-    return out;
+    return { first: out.slice(0, first), rest: out.slice(first) };
   }
   const coarse = (i: number) => [16, 8, 4, 2, 1].findIndex((step) => i % step === 0);
+  let active = 0;
   function load(list: number[]) {
-    queue = list;
-    let active = 0;
+    queue.push(...list);
+    if (auto === 'done') queue.sort((a, b) => coarse(a) - coarse(b));
     const next = () => {
       if (disposed) return;
       while (active < 6 && queue.length) {
@@ -335,6 +344,12 @@ export function mountHeroSequence(o: {
       }
     };
     next();
+  }
+  /* the rest of the film, once: from the first scroll through the hero or press of a part of the line */
+  function more() {
+    if (!rest.length) return;
+    const list = rest; rest = [];
+    load(list);
   }
   function fail() { if (!disposed) { dispose(); onFail(); } }
 
@@ -356,7 +371,11 @@ export function mountHeroSequence(o: {
       if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) auto = 'done';
       readScroll(); prog = target;
       onControl?.(toStage);
-      load(order(set.count));
+      const split = order(set.count);
+      rest = split.rest;
+      load(split.first);
+      // a page opened part-way down, or scrolled while the list of frames was on its way
+      if (scrolled() > 0.0005) more();
     })
     .catch(fail);
 

@@ -70,9 +70,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <html lang="en" data-type="product" data-radius="sharp" data-buttons="block" data-motion={signedIn ? undefined : ''} suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..600&display=swap" rel="stylesheet" />
+        {/* the typeface is served from this site (@font-face at the top of site.css) */}
+        <link rel="preload" href="/site/fonts/archivo-v25-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="stylesheet" href={`/assets/system.css?v=${KIT_VERSION}`} />
         <style>{ROOT}</style>
         <link rel="stylesheet" href="/site/site.css" />
