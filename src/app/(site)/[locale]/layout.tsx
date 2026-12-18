@@ -7,6 +7,7 @@ import { getFamilies, getPublishedPageSlugs, getSettings } from '@/lib/data';
 import { Header } from '@/components/site/Header';
 import { ConsentBanner } from '@/components/site/ConsentBanner';
 import { SiteMotion } from '@/components/site/SiteMotion';
+import { PhoneBar } from '@/components/site/PhoneBar';
 
 // Every public page renders per request: the CSP nonce, the language and the database change per request.
 export const dynamic = 'force-dynamic';
@@ -43,6 +44,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const nonce = h.get('x-nonce') ?? undefined;
   const path = h.get('x-pathname') ?? `/${locale}`;
   const isHome = path === `/${locale}` || path === `/${locale}/`;
+  const here = path.split('/')[2] ?? '';
   const [t, tx, families, pages] = await Promise.all([getDict(locale), getText(locale), getFamilies(), getPublishedPageSlugs()]);
   const consent = (await cookies()).get('ms_consent')?.value;
   const ga = settings.analytics.ga4?.trim();
@@ -83,6 +85,11 @@ export default async function SiteLayout({ children, params }: { children: React
       <body>
         <Header locale={locale} t={t} tx={tx} families={families} pages={pages} path={path} />
         {children}
+        {/* the phone's bar at the foot of the screen; the studio has its own */}
+        {here === 'studio' ? null : (
+          <PhoneBar locale={locale} here={here} labels={{ products: t['nav.products'], search: t['search.short'] }}
+            text={tx.pick(['Home', 'Studio', 'Quotation', 'Main pages', 'Products on your list: {n}'])} />
+        )}
         <SiteMotion />
         {ga ? <ConsentBanner locale={locale} decided={!!consent} /> : null}
         {ga && consent === 'analytics' && !accountPage ? (

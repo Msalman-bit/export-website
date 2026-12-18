@@ -1438,3 +1438,149 @@ html:not([data-motion="off"]) .nav__menu .menu-card--feature .t-card::after { tr
   html:not([data-motion="off"]) .nav__menu > .wrap > *,
   html:not([data-motion="off"]) .nav__item:is(:hover, :focus-within) > .nav__menu > .wrap > * { opacity: 1; transform: none; transition: none; }
 }
+
+/* ---------- the phone's bar (PhoneBar.tsx; owner, 2026-12-18, as the admin's): a black pill floating at the foot of the
+   screen with Home, Products, Studio, Search and Quotation (the inquiry list's count on its corner), the page you are on in
+   lime. The top bar keeps the logo and the menu; the squeezed two-line quotation button leaves it. The bar slides away
+   while the menu sheet is open or a field has the keyboard, and every page keeps room under its end for it. The studio
+   has its own bar and none of this. From 640px nothing here shows ---------- */
+.pbar { display: none; }
+@media (max-width: 639px) {
+  .pbar { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: grid;
+    grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 6px; border-radius: 999px; background: rgb(8 8 8 / .94);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgb(0 0 0 / .28), 0 2px 8px rgb(0 0 0 / .18), inset 0 0 0 1px rgb(255 255 255 / .08);
+    transition: transform 240ms var(--m-ease), opacity 200ms var(--m-ease); }
+  .pbar__tab { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 52px; padding: 2px; border-radius: 999px;
+    color: var(--p-inv-muted); font: 500 11px/1.1 var(--font-text); text-align: center; text-decoration: none; background: none; white-space: nowrap;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .pbar__tab[aria-current="page"] { color: var(--p-inv-ink); }
+  .pbar__icon { position: relative; display: grid; place-items: center; width: 48px; height: 28px; border-radius: 999px; color: var(--p-inv-ink);
+    transition: background-color 120ms var(--m-ease); }
+  .pbar__tab:active .pbar__icon { background: var(--p-inv-surface); }
+  .pbar__tab[aria-current="page"] .pbar__icon { background: var(--p-accent); color: var(--p-accent-ink); }
+  .pbar__count { position: absolute; top: -3px; right: 3px; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 999px; background: var(--p-accent); color: var(--p-accent-ink); font: 600 11px/1 var(--font-text); box-shadow: 0 0 0 2px var(--p-inv-bg); }
+  .pbar__tab[aria-current="page"] .pbar__count { background: var(--p-accent-ink); color: var(--p-accent); }
+  /* room under every page's end, so the last links are never under the bar */
+  body:has(> .pbar) { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  /* a field or button brought into view (the keyboard's Tab, an error taking the focus) stops above the bar, not under it */
+  html:has(body > .pbar) { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  /* the top bar: the logo and the menu */
+  body:has(> .pbar) .nav:not(.is-open) .nav__actions .btn--primary { display: none; }
+  /* the homepage film's words and buttons stand clear of the bar */
+  body:has(> .pbar) .hero--film .hero__over { padding-bottom: calc(var(--s-6) + 76px + env(safe-area-inset-bottom, 0px)); }
+  /* out of the way while the menu sheet is open or a field has the keyboard */
+  body:has(.nav.is-open) > .pbar,
+  body:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"], [type="color"]), textarea, select):focus) > .pbar {
+    transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; }
+}
+/* over a dark ground (the homepage film, the quality band) the bar is white with ink icons, and back to black over a light
+   one. The change is a fade through, 420ms on the gentle in-and-out curve: the ground and the count's ring fade across,
+   while the icons and names fade out, take their new colour halfway (unseen) and fade back in, so no word ever stands
+   grey on grey. The lime "you are here" and the count stay in view throughout */
+@media (max-width: 639px) {
+  .pbar.is-light { background: rgb(255 255 255 / .94);
+    box-shadow: 0 12px 32px rgb(0 0 0 / .34), 0 2px 8px rgb(0 0 0 / .22), inset 0 0 0 1px rgb(255 255 255 / .7); }
+  .pbar.is-light .pbar__tab { color: var(--p-muted); }
+  .pbar.is-light .pbar__tab[aria-current="page"] { color: var(--p-ink); }
+  .pbar.is-light .pbar__icon { color: var(--p-ink); }
+  .pbar.is-light .pbar__tab:active .pbar__icon { background: var(--p-surface); }
+  .pbar.is-light .pbar__count { box-shadow: 0 0 0 2px #fff; }
+  .pbar[data-ready] { transition: transform 240ms var(--m-ease), opacity 200ms var(--m-ease),
+    background-color 420ms var(--m-ease-io), box-shadow 420ms var(--m-ease-io); }
+  .pbar[data-ready] .pbar__tab { transition: color 0s linear 210ms; }
+  .pbar[data-ready] .pbar__icon { transition: color 0s linear 210ms, background-color 120ms var(--m-ease); }
+  .pbar[data-ready] .pbar__count { transition: box-shadow 420ms var(--m-ease-io); }
+  .pbar[data-swap="a"] :is(.pbar__name, .pbar__tab:not([aria-current]) svg) { animation: pbar-swap-a 420ms ease-in-out; }
+  .pbar[data-swap="b"] :is(.pbar__name, .pbar__tab:not([aria-current]) svg) { animation: pbar-swap-b 420ms ease-in-out; }
+}
+@keyframes pbar-swap-a { 0%, 100% { opacity: 1; } 38%, 62% { opacity: 0; } }
+@keyframes pbar-swap-b { 0%, 100% { opacity: 1; } 38%, 62% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pbar, .pbar[data-ready], .pbar__icon, .pbar[data-ready] :is(.pbar__tab, .pbar__icon, .pbar__count) { transition: none; }
+  .pbar[data-swap] :is(.pbar__name, svg) { animation: none; }
+}
+html[data-motion="off"] :is(.pbar, .pbar[data-ready], .pbar__icon, .pbar[data-ready] :is(.pbar__tab, .pbar__icon, .pbar__count)) { transition: none; }
+html[data-motion="off"] .pbar[data-swap] :is(.pbar__name, svg) { animation: none; }
+
+/* ---------- a category's types on a phone (CatalogueFilter.tsx; owner, 2026-12-18): one row of named buttons over the
+   products, scrolling sideways out to the screen's edges like the map's regions; one tap shows that type, All (or the
+   same button again) shows them all. Construction and the studio fold into "More filters", which is gone when the
+   category has nothing else to filter by. Without script the checkboxes stay as they were ---------- */
+.cat-types, .filters__label--more { display: none; }
+@media (max-width: 639px) {
+  html.m-enter .cat-layout { row-gap: var(--s-4); }
+  html.m-enter .cat-types { display: flex; gap: var(--s-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gut)); padding: 2px var(--gut); scroll-padding-inline: var(--gut); }
+  .cat-types::-webkit-scrollbar { display: none; }
+  .cat-types button { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-4); border: 1px solid var(--line-strong);
+    border-radius: 999px; background: var(--bg); color: var(--ink); font: 500 var(--t-small)/1 var(--font-text); white-space: nowrap; cursor: pointer;
+    transition: background-color var(--m-in) var(--m-ease), color var(--m-in) var(--m-ease), border-color var(--m-in) var(--m-ease), transform var(--m-press) var(--m-ease); }
+  .cat-types button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .cat-types button:active { transform: scale(.97); }
+  html.m-enter .filters__types, html.m-enter .filters--types-only { display: none; }
+  html.m-enter .filters__label { display: none; }
+  html.m-enter .filters__label--more { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) { .cat-types button { transition: none; } .cat-types button:active { transform: none; } }
+
+/* ---------- the quotation form in steps on a phone (InquiryForm.tsx; owner, 2026-12-18): Products, Your company,
+   Branding and Send, one part at a time. A row of named buttons over the form, as the admin's chart buttons, stays
+   under the header while the part scrolls; the part open is in ink and a part with something to correct carries a red
+   dot. Next and Back stand at each part's foot. The parts are only hidden, so the form keeps everything typed. From
+   640px, and before the script runs, the whole form shows as before ---------- */
+.inq-steps, .inq-nav { display: none; }
+@media (max-width: 639px) {
+  form[data-step="1"] [data-part]:not([data-part="1"]), form[data-step="2"] [data-part]:not([data-part="2"]),
+  form[data-step="3"] [data-part]:not([data-part="3"]), form[data-step="4"] [data-part]:not([data-part="4"]) { display: none; }
+  .inq-steps { position: sticky; top: calc(var(--nav) + var(--s-2)); z-index: 3; display: flex; gap: 2px; padding: 3px;
+    border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); box-shadow: 0 0 0 var(--s-2) var(--bg); }
+  /* the number over the name (as the bar's icons), so the longest name in any language has the button's whole width */
+  .inq-steps button { position: relative; flex: 1 1 auto; min-height: 50px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; padding: 4px; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); font: 500 13px/1.1 var(--font-text);
+    white-space: nowrap; cursor: pointer; transition: background-color var(--m-in) var(--m-ease), color var(--m-in) var(--m-ease); }
+  .inq-steps button[aria-current="step"] { background: var(--ink); color: var(--bg); }
+  .inq-steps__n { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border: 1px solid currentColor; border-radius: 50%; font-size: 10.5px; }
+  .inq-steps button.has-error::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #b3261e;
+    box-shadow: 0 0 0 1.5px var(--bg); }
+  .inq-nav { display: grid; gap: var(--s-3); margin-top: var(--s-2); }
+  .inq-nav .btn { width: 100%; }
+  form[data-step] [data-part] > h2:focus { outline: none; }
+  form[data-step] .form-section { scroll-margin-top: calc(var(--nav) + 72px); }
+  form[data-step] { scroll-margin-top: calc(var(--nav) + var(--s-2)); }
+  /* the bulk or samples choice: its two buttons, without the outline of the box they stand in */
+  form[data-step] > fieldset.seg { margin: 0; padding: 0; border: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .inq-steps button { transition: none; } }
+
+/* ---------- a page's top on a phone (owner, 2026-12-18: it took almost half the screen): the trail just under the
+   header and close over the title, the title a size smaller with its line at body size and tighter leading, and the
+   page's content after a smaller gap. A category's type buttons are slimmer (38px to see, still 44px to tap) and sit
+   close over "More filters" and the products. The studio keeps its own top ---------- */
+@media (max-width: 639px) {
+  .page:not(.page--tool) { padding-top: calc(var(--nav) + var(--s-3)); }
+  .page:not(.page--tool) > .wrap { row-gap: var(--s-5); }
+  .page:not(.page--tool) > .wrap > nav:first-child + * { margin-top: calc(var(--s-3) - var(--s-5)); }
+  .page-head { gap: var(--s-2); }
+  .page-head h1 { font-size: 32px; line-height: 1.05; }
+  .page-head p { font-size: 16px; line-height: 1.45; }
+  html.m-enter .cat-layout { row-gap: var(--s-2); }
+  .cat-layout > .block { gap: var(--s-3); }
+  html.m-enter .cat-types { padding-block: 3px; }
+  .cat-types button { position: relative; min-height: 38px; padding: 0 14px; font-size: 13.5px; }
+  .cat-types button::after { content: ""; position: absolute; inset: -3px 0; }
+}
+/* the product and category cards two across on a phone: the name at 16px, its line at 14px with tighter leading, the
+   type and code smaller, and less air between picture, words and the next row (owner, 2026-12-18) */
+@media (max-width: 639px) {
+  :is(.prod-grid, .fam-grid) { row-gap: var(--s-5); }
+  :is(.prod-grid, .fam-grid) > .card.tile { gap: var(--s-2); }
+  :is(.prod-grid, .fam-grid) > .card.tile > .tile__head { margin-top: var(--s-1); }
+  :is(.prod-grid, .fam-grid) .tile .t-card { font-size: 16px; line-height: 1.25; }
+  :is(.prod-grid, .fam-grid) > .tile > p { margin: 0; font-size: 14px; line-height: 1.4; }
+  :is(.prod-grid, .fam-grid) > .tile > p.sku, :is(.prod-grid, .fam-grid) > .tile > p.t-small { font-size: 12px; line-height: 1.35; }
+}
+/* a field marked as wrong keeps an outline: the kit draws it in --error, which it sets only on its own .form, so on the
+   quotation and contact forms (no .form) the border fell away and the empty field vanished into its box (all widths) */
+form:not(.form) { --error: color-mix(in oklab, #d92d20 72%, var(--ink)); }

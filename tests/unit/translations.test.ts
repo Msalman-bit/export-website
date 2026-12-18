@@ -78,7 +78,7 @@ describe('page and product drafts', () => {
       'app/(site)/[locale]/products/[family]/[product]/page.tsx', 'app/(site)/[locale]/[...slug]/page.tsx', 'app/(site)/[locale]/inquiry/page.tsx',
       'app/(site)/[locale]/inquiry/sent/page.tsx', 'app/(site)/[locale]/search/page.tsx', 'components/site/Header.tsx', 'components/site/Footer.tsx', 'components/site/PageShell.tsx',
       'components/site/InquiryForm.tsx', 'components/site/ProductPicker.tsx', 'components/site/CatalogueFilter.tsx', 'components/site/Gallery.tsx',
-      'components/site/AddToInquiry.tsx', 'components/site/ExportMap.tsx', 'components/site/LeadForm.tsx'];
+      'components/site/AddToInquiry.tsx', 'components/site/ExportMap.tsx', 'components/site/LeadForm.tsx', 'components/site/PhoneBar.tsx'];
     for (const f of files) add(call, read(f));
     const home = read('app/(site)/[locale]/page.tsx');
     const consts = home.slice(home.indexOf('const RANGE_TITLE'), home.indexOf('export default async function Home'));

@@ -28,7 +28,7 @@ export function formText(t: Dict, tx: Tx): Record<string, string> {
   if (tx.locale === 'en') return {};
   return {
     ...tx.pick(Object.keys(FORM.drafts)),
-    'Clear the search': tx('Clear the search'),
+    'Clear the search': tx('Clear the search'), 'Company': tx('Company'),
     'Request a quotation': t['cta.quote'], 'Request a sample': t['cta.sample'], 'See the catalogue': t['cta.catalogue'],
     'Quantity': t['basket.quantity'], 'Remove': t['basket.remove'], 'Notes for this product': t['basket.notes'],
   };

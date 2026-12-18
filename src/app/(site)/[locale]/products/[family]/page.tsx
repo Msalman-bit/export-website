@@ -53,7 +53,7 @@ export default async function FamilyPage({ params, searchParams }: Props) {
       <CatalogueFilter
         locale={locale}
         labels={{ type: t['filter.type'], construction: t['filter.construction'], studio: t['filter.studio'], result: t['filter.result'], results: t['filter.results'], all: t['filter.all'] }}
-        text={tx.pick(['Filter products', 'Filter', 'Filter ({n} selected)', 'Apply filters', 'Clear filters', 'No product matches these filters.', 'Describe your requirements'])}
+        text={tx.pick(['Filter products', 'Filter', 'Filter ({n} selected)', 'More filters', 'More filters ({n} selected)', 'Apply filters', 'Clear filters', 'No product matches these filters.', 'Describe your requirements'])}
         types={types}
         constructions={constructions}
         initial={initial}

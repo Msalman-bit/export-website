@@ -135,10 +135,58 @@ export function InquiryForm({ locale, mode: initialMode, pickSaved = false, curr
   // a product quantity changes the list (state), not a form field: an error on it is rechecked once it has
   useEffect(() => { if (Object.keys(errors).some((k) => k.startsWith('items.'))) recheck(); }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* A phone (under 640px; owner, 2026-12-18): the quotation form in four steps, one part at a time, chosen with a row of
+     named buttons over it (as the admin's chart buttons) or with Next and Back at each part's foot. Every part stays in
+     the form (only hidden), so nothing typed is lost and one send carries it all. Next checks the part it leaves; a
+     part with something to correct has a red dot on its button, and an error found on sending opens its part first.
+     From 640px, and before the script runs, every part shows as before. */
+  const [step, setStep] = useState(1);
+  const [steps, setSteps] = useState(false);
+  useEffect(() => setSteps(withProducts), [withProducts]);
+  const STEPS = [x('Products'), x('Company'), x('Branding'), x('Send')];
+  const stepOf = (key: string) => (key.startsWith('items.') ? 1
+    : ['companyName', 'contactName', 'email', 'phone', 'country', 'currency'].includes(key) ? 2
+      : ['branding', 'packaging', 'targetDate', 'shippingMethod', 'files'].includes(key) ? 3 : 4);
+  const phone = () => steps && matchMedia('(max-width: 639px)').matches;
+  // the form's top (the row of steps) back under the header, and the part's heading read out
+  const goTo = (n: number, focus = true) => {
+    setStep(n);
+    if (!phone()) return;
+    requestAnimationFrame(() => {
+      const top = formRef.current?.getBoundingClientRect().top ?? 0;
+      if (top < 0) formRef.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (focus) formRef.current?.querySelector<HTMLElement>(`[data-part="${n}"] h2`)?.focus({ preventScroll: true });
+    });
+  };
+  const next = () => {
+    if (!formRef.current) return;
+    const mine = Object.fromEntries(Object.entries(validate(new FormData(formRef.current))).filter(([k]) => stepOf(k) === step));
+    if (Object.keys(mine).length) {
+      Object.keys(mine).forEach((k) => touched.current.add(k));
+      setErrors((cur) => ({ ...Object.fromEntries(Object.entries(cur).filter(([k]) => stepOf(k) !== step)), ...mine }));
+      focusFirst(mine);
+      return;
+    }
+    goTo(step + 1);
+  };
+  const wrong = new Set<number>(Object.keys(errors).map(stepOf));
+  const part = (n: number) => (steps ? { 'data-part': n } : {});
+  const stepNav = (n: number) => (steps ? (
+    <div className="inq-nav">
+      {n < 4 ? <button type="button" className="btn btn--primary" onClick={next}>{x('Next: {step}', { step: STEPS[n] })}</button> : null}
+      {n > 1 ? <button type="button" className="btn btn--secondary" onClick={() => goTo(n - 1)}>{x('Back')}</button> : null}
+    </div>
+  ) : null);
+
+  const focusField = (key: string) =>
+    formRef.current?.querySelector<HTMLElement>(`[name="${key}"], #${CSS.escape(key.replace(/\./g, '-'))}`)?.focus();
   const focusFirst = (e: Record<string, string>) => {
     const first = Object.keys(e)[0];
-    const el = formRef.current?.querySelector<HTMLElement>(`[name="${first}"], #${CSS.escape(first.replace(/\./g, '-'))}`);
-    el?.focus();
+    if (!first) return;
+    // on a phone the field's part opens first (a frame later it is on the page), then the field takes the focus
+    const n = stepOf(first);
+    if (phone() && n !== step) { setStep(n); requestAnimationFrame(() => requestAnimationFrame(() => focusField(first))); return; }
+    focusField(first);
   };
 
   const submit = async (ev: React.FormEvent<HTMLFormElement>) => {
@@ -207,17 +255,26 @@ export function InquiryForm({ locale, mode: initialMode, pickSaved = false, curr
   };
 
   return (
-    <form ref={formRef} className="block" onSubmit={submit} onBlur={leave} onInput={edit} noValidate>
+    <form ref={formRef} className="block" onSubmit={submit} onBlur={leave} onInput={edit} noValidate data-step={steps ? step : undefined}>
+      {steps ? (
+        <div className="inq-steps" role="group" aria-label={x('Steps')}>
+          {STEPS.map((name, i) => (
+            <button key={name} type="button" aria-current={step === i + 1 ? 'step' : undefined} className={wrong.has(i + 1) ? 'has-error' : undefined} onClick={() => goTo(i + 1)}>
+              <span className="inq-steps__n" aria-hidden="true">{i + 1}</span>{name}{wrong.has(i + 1) ? <span className="sr-only">, {x('To correct')}</span> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {initialMode === 'quote' || initialMode === 'sample' ? (
-        <fieldset className="seg" aria-label={x('Request type')}>
+        <fieldset className="seg" aria-label={x('Request type')} {...part(1)}>
           <label><input type="radio" name="mode" value="quote" checked={mode === 'quote'} onChange={() => pick('quote')} /><span>{x('Quotation for a bulk order')}</span></label>
           <label><input type="radio" name="mode" value="sample" checked={mode === 'sample'} onChange={() => pick('sample')} /><span>{x('Samples first')}</span></label>
         </fieldset>
       ) : null}
 
       {withProducts ? (
-        <section className="form-section" aria-labelledby="list-h">
-          <h2 id="list-h">{x('Products')}</h2>
+        <section className="form-section" aria-labelledby="list-h" {...part(1)}>
+          <h2 id="list-h" tabIndex={steps ? -1 : undefined}>{x('Products')}</h2>
           <ProductPicker locale={locale} onPick={addPicked} text={text} />
           {!loaded ? null : items.length === 0 ? (
             <div className="basket__none">
@@ -248,11 +305,12 @@ export function InquiryForm({ locale, mode: initialMode, pickSaved = false, curr
               ))}
             </ul>
           )}
+          {stepNav(1)}
         </section>
       ) : null}
 
-      <section className="form-section" aria-labelledby="who-h">
-        <h2 id="who-h">{x('Your company')}</h2>
+      <section className="form-section" aria-labelledby="who-h" {...part(2)}>
+        <h2 id="who-h" tabIndex={steps ? -1 : undefined}>{x('Your company')}</h2>
         <div className="form-grid">
           <div className="field"><label htmlFor="companyName">{x('Company name')}</label>
             <input id="companyName" name="companyName" type="text" autoComplete="organization" defaultValue={user?.company} required {...err('companyName')} />{errLine('companyName')}</div>
@@ -272,11 +330,12 @@ export function InquiryForm({ locale, mode: initialMode, pickSaved = false, curr
               <select id="currency" name="currency" defaultValue={currencies[0]}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           ) : null}
         </div>
+        {stepNav(2)}
       </section>
 
       {withProducts ? (
-        <section className="form-section" aria-labelledby="spec-h">
-          <h2 id="spec-h">{x('Branding, packaging and delivery')}</h2>
+        <section className="form-section" aria-labelledby="spec-h" {...part(3)}>
+          <h2 id="spec-h" tabIndex={steps ? -1 : undefined}>{x('Branding, packaging and delivery')}</h2>
           <div className="form-grid">
             <div className="field field--full"><label htmlFor="branding">{x('Custom branding')} <span className="hint">{x('(logo placement, methods, colours)')}</span></label>
               <textarea id="branding" name="branding" maxLength={2000} /></div>
@@ -291,11 +350,12 @@ export function InquiryForm({ locale, mode: initialMode, pickSaved = false, curr
             <div className="field field--full"><label htmlFor="files">{x('Logo, artwork or brief')} <span className="hint">{x('(PDF, AI, EPS, PNG, JPG or WEBP; up to 5 files, 10 MB each)')}</span></label>
               <input id="files" name="files" type="file" multiple accept=".pdf,.ai,.eps,.png,.jpg,.jpeg,.webp" {...err('files')} />{errLine('files')}</div>
           </div>
+          {stepNav(3)}
         </section>
       ) : null}
 
-      <section className="form-section" aria-labelledby="msg-h">
-        <h2 id="msg-h">{withProducts ? x('Additional information') : x('Your message')}</h2>
+      <section className="form-section" aria-labelledby="msg-h" {...part(4)}>
+        <h2 id="msg-h" tabIndex={steps ? -1 : undefined}>{withProducts ? x('Additional information') : x('Your message')}</h2>
         <div className="field field--full"><label htmlFor="message">{withProducts ? x('Additional requirements') : mode === 'distributor' ? x('Your region, customers and the products you want to carry') : x('Message')}</label>
           <textarea id="message" name="message" maxLength={5000} rows={6} {...err('message')} />{errLine('message')}</div>
         <div className="newsletter__trap" aria-hidden="true"><label htmlFor="company_website">{x('Website')}</label><input id="company_website" name="company_website" tabIndex={-1} autoComplete="off" /></div>
@@ -305,9 +365,10 @@ export function InquiryForm({ locale, mode: initialMode, pickSaved = false, curr
         {/* keyed by its words: a new message arrives (fades in and rises 6px), the same one repeated while a field is
             being fixed stays still */}
         <p className="status-line" role="status">{status ? <span key={status} className="status-line__msg">{status}</span> : null}</p>
-        <p className="t-small muted">{x('You receive a reference number immediately and a copy by email. We use these details only to answer this request ({link}).').split('{link}').map((part, k) => (
-          k === 0 ? part : <Fragment key={k}><a className="link" href={`/${locale}/privacy`}>{x('privacy policy')}</a>{part}</Fragment>
+        <p className="t-small muted">{x('You receive a reference number immediately and a copy by email. We use these details only to answer this request ({link}).').split('{link}').map((bit, k) => (
+          k === 0 ? bit : <Fragment key={k}><a className="link" href={`/${locale}/privacy`}>{x('privacy policy')}</a>{bit}</Fragment>
         ))}</p>
+        {stepNav(4)}
       </section>
     </form>
   );

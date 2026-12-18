@@ -22,6 +22,13 @@ const drafts = {
   'Request type': ['Art der Anfrage', 'Type de demande', 'Tipo de consulta', 'Tipo di richiesta', 'Soort aanvraag'],
   'Quotation for a bulk order': ['Angebot für einen Serienauftrag', 'Devis pour une commande en volume', 'Presupuesto para un pedido en volumen', 'Preventivo per un ordine di produzione', 'Offerte voor een bulkorder'],
   'Samples first': ['Zuerst Muster', 'D’abord des échantillons', 'Primero muestras', 'Prima i campioni', 'Eerst samples'],
+  // the form in steps on a phone (one part at a time)
+  'Steps': ['Schritte', 'Étapes', 'Pasos', 'Passaggi', 'Stappen'],
+  'Branding': ['Branding', 'Marquage', 'Marca', 'Marchio', 'Branding'],
+  'Send': ['Senden', 'Envoi', 'Envío', 'Invio', 'Versturen'],
+  'Next: {step}': ['Weiter: {step}', 'Suivant : {step}', 'Siguiente: {step}', 'Avanti: {step}', 'Volgende: {step}'],
+  'Back': ['Zurück', 'Retour', 'Atrás', 'Indietro', 'Terug'],
+  'To correct': ['Zu korrigieren', 'À corriger', 'Por corregir', 'Da correggere', 'Te corrigeren'],
   'Products': ['Produkte', 'Produits', 'Productos', 'Prodotti', 'Producten'],
   'Your list is empty. Search above, or describe your requirements in the message below.': ['Ihre Liste ist leer. Suchen Sie oben, oder beschreiben Sie Ihren Bedarf unten in der Nachricht.', 'Votre liste est vide. Recherchez ci-dessus, ou décrivez votre besoin dans le message ci-dessous.', 'Su lista está vacía. Busque arriba o describa sus necesidades en el mensaje de abajo.', 'La lista è vuota. Cercate qui sopra, oppure descrivete le vostre esigenze nel messaggio qui sotto.', 'Uw lijst is leeg. Zoek hierboven, of beschrijf uw wensen in het bericht hieronder.'],
   'Sample first': ['Zuerst Muster', 'Échantillon d’abord', 'Primero muestra', 'Prima il campione', 'Eerst sample'],

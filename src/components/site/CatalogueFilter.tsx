@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ProductImage } from '@/lib/db/schema';
 import { pic } from '@/lib/media';
 import { shortLine } from '@/lib/text';
@@ -22,9 +22,26 @@ export function CatalogueFilter({ locale, labels, text, types, constructions, pr
   const [type, setType] = useState<string[]>(initial.type);
   const [construction, setConstruction] = useState<string[]>(initial.construction);
   const [studio, setStudio] = useState(initial.studio);
-  // a phone folds the filters into one row ("Filter", with the number switched on); a wider screen always shows them
+  // a tablet folds the filters into one row ("Filter", with the number switched on); a computer always shows them
   const [open, setOpen] = useState(false);
   const active = type.length + construction.length + (studio ? 1 : 0);
+  // a phone (under 640px; owner, 2026-12-18) has the types as one row of named buttons over the products instead, and
+  // folds only the other filters into "More filters" (none when the family has nothing else to filter by)
+  const typeRow = useRef<HTMLDivElement>(null);
+  const shownTypes = types.filter((o) => products.some((p) => p.type === o.value));
+  const more = constructions.length > 1 || products.some((p) => p.studio);
+  const moreOn = construction.length + (studio ? 1 : 0);
+  // one tap shows one type; the type already shown alone, or All, shows them all again
+  const pickType = (v: string | null) => {
+    const n = v === null || (type.length === 1 && type[0] === v) ? [] : [v];
+    setType(n); sync(n, construction, studio);
+  };
+  // the row opens on the type chosen (a shared link can name one further along), centred where it can be
+  useEffect(() => {
+    const row = typeRow.current;
+    const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, []);
 
   const shown = useMemo(() => products.filter((p) =>
     (!type.length || type.includes(p.type)) && (!construction.length || p.constructions.some((c) => construction.includes(c))) && (!studio || p.studio)), [products, type, construction, studio]);
@@ -38,12 +55,19 @@ export function CatalogueFilter({ locale, labels, text, types, constructions, pr
 
   return (
     <div className="cat-layout">
-      <form className={`filters${open ? ' is-open' : ''}`} method="get" aria-label={x('Filter products')} onSubmit={(e) => e.preventDefault()}>
+      {shownTypes.length > 1 ? (
+        <div ref={typeRow} className="cat-types" role="group" aria-label={labels.type}>
+          <button type="button" aria-pressed={type.length === 0} onClick={() => pickType(null)}>{labels.all}</button>
+          {shownTypes.map((o) => <button key={o.value} type="button" aria-pressed={type.includes(o.value)} onClick={() => pickType(o.value)}>{o.label}</button>)}
+        </div>
+      ) : null}
+      <form className={`filters${open ? ' is-open' : ''}${more ? '' : ' filters--types-only'}`} method="get" aria-label={x('Filter products')} onSubmit={(e) => e.preventDefault()}>
         <button type="button" className="filters__toggle" aria-expanded={open} aria-controls="filters-panel" onClick={() => setOpen(!open)}>
-          {active ? x('Filter ({n} selected)', { n: active }) : x('Filter')}
+          <span className="filters__label">{active ? x('Filter ({n} selected)', { n: active }) : x('Filter')}</span>
+          <span className="filters__label filters__label--more">{moreOn ? x('More filters ({n} selected)', { n: moreOn }) : x('More filters')}</span>
         </button>
         <div className="filters__panel" id="filters-panel"><div className="filters__inner">
-        <fieldset>
+        <fieldset className={shownTypes.length > 1 ? 'filters__types' : undefined}>
           <legend>{labels.type}</legend>
           {types.map((o) => (
             <label key={o.value} className="chk"><input type="checkbox" className="m-check" name="type" value={o.value} checked={type.includes(o.value)}
