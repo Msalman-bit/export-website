@@ -9,6 +9,8 @@ import { can, ROLE_LABELS, type Permission } from '@/lib/auth/rbac';
 import type { StaffRole } from '@/lib/db/schema';
 import { staffLogout } from './actions';
 import { AdminRail, type Icon, type RailGroup, type RailLink } from './rail';
+import { AuthGhost, BackIcon, SignedInTick } from './auth-ui';
+import { SignInHandover, SignInReveal } from './sign-in-reveal';
 import { companyName } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
@@ -44,8 +46,9 @@ const NAV: { path: string; label: string; perm?: Permission; group: string; shor
 ];
 const GROUP_ICON: Record<string, Icon> = { Catalogue: 'catalogue', Content: 'content', System: 'system' };
 
-// the kit's head line for the hero's one entrance (motion.md): set before the first paint, with its 700ms safety mark
-const ENTER = "document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)";
+// a new page load of the dashboard just after a sign-in opens from the tick: html.si-on before the first paint
+// (sign-in-reveal.tsx; the note is the one auth-motion.ts writes, read there once)
+const REVEAL = "try{var n=JSON.parse(sessionStorage.getItem('ms_signin')||'null');if(n&&Date.now()-n.t<15e3&&location.pathname==='/admin'){var d=document.documentElement;d.classList.add('si-on');d.setAttribute('data-si',n.s?'shown':'fresh')}}catch(e){}";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await readSession('staff');
@@ -54,6 +57,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const path = h.get('x-pathname') ?? '/admin';
   const nonce = h.get('x-nonce') ?? undefined;
   const signedIn = !!user?.session.mfaVerified;
+  // the signed-out screens' card, and a new staff member's own password before the admin opens (requireStaff sends
+  // them nowhere else until it is set)
+  const card = !signedIn || !!user?.mustChangePassword;
   const items = NAV.filter((n) => !n.perm || (user && can(user.role, n.perm)));
   const isHere = (p: string) => (p === '/admin' ? path === '/admin' : path.startsWith(p));
   // the lime count beside Inquiries: how many new ones are waiting (for the roles that may open them)
@@ -71,7 +77,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     else groups.push({ key: g.toLowerCase(), label: g, icon: GROUP_ICON[g] ?? 'more', links, here: links.some((l) => l.here) });
   }
   return (
-    <html lang="en" data-type="product" data-radius="sharp" data-buttons="block" data-motion={signedIn ? undefined : ''} suppressHydrationWarning>
+    <html lang="en" data-type="product" data-radius="sharp" data-buttons="block" data-motion={card ? '' : undefined} suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         {/* the typeface is served from this site (@font-face at the top of site.css) */}
@@ -80,14 +86,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <style>{ROOT}</style>
         <link rel="stylesheet" href="/site/site.css" />
         <link rel="stylesheet" href="/site/admin.css" />
-        {/* the signed-out screens (sign-in, two-factor) carry the kit's motion layer: the entrance and the hover and press */}
-        {!signedIn ? <link rel="stylesheet" href="/assets/motion/motion.css" /> : null}
-        {!signedIn ? <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ENTER }} /> : null}
+        {/* the signed-out screens (sign-in, two-factor) carry the kit's motion layer: the hover and press */}
+        {card ? <link rel="stylesheet" href="/assets/motion/motion.css" /> : null}
+        {!card ? <script nonce={nonce} dangerouslySetInnerHTML={{ __html: REVEAL }} /> : null}
         {/* iOS Safari shows :active (the press) only once a touchstart listener exists */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: "document.addEventListener('touchstart',function(){},{passive:true})" }} />
       </head>
       <body className="admin">
-        {signedIn ? (
+        {!card && user ? (
+          <>
+          <SignInReveal><AuthGhost /></SignInReveal>
           <div className="admin__shell">
             <AdminRail company={company} direct={direct} groups={groups} initial={(user.name || user.email).trim().charAt(0).toUpperCase()}
               account={
@@ -100,13 +108,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               } />
             <main className="admin__main" id="top">{children}</main>
           </div>
+          </>
         ) : (
           <main className="admin__auth" id="top">
-            {/* the sign-in and two-factor screens: the name top left, the form in the middle of the screen */}
-            <section className="hero auth-split" data-enter>
-              <a className="nav__logo auth-split__logo" href="/en"><span className="mark" data-mark="dots" aria-hidden="true" />{company}</a>
-              {children}
-            </section>
+            {/* the sign-in screens: one card over the admin seen through frosted glass (auth-ui.tsx). The card stays
+                from the password to the code (the pages fill it), so only what is inside it changes */}
+            <AuthGhost />
+            <div className="auth-stage">
+              <div className="auth-card">{children}</div>
+              <a className="auth-back" href="/en"><BackIcon />{company} website</a>
+            </div>
+            <SignedInTick />
+            <SignInHandover />
             <Script src="/assets/motion/motion.js" type="module" strategy="afterInteractive" nonce={nonce} />
           </main>
         )}

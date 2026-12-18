@@ -1,42 +1,156 @@
 'use client';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { staffLogin, mfaConfirm, createStaff, type CreateStaffState } from './actions';
 import { passkeyAddFinish, passkeyAddStart, passkeySignInFinish, passkeySignInStart, passkeyStepUpStart } from './passkey-actions';
+import { AuthAppIcon, EyeIcon, FaceIcon } from './auth-ui';
+import { forgetSignIn, noteSignIn, showTick, throwDigits, throwDots } from './auth-motion';
 
-/** The staff sign-in: email and password (then the authenticator code), or a passkey. "Sign in with a passkey" is the
-    second button of Continue's row: beside it on a computer, a text link under it on a phone (the kit's button pair). */
+/** The staff sign-in: email and password (then the authenticator code), or a passkey. The form is sent by hand
+    (onSubmit) rather than by React's form action, so the email stays in its field after a refusal; without script it
+    is a plain post to the same action. A refused password is thrown out of its field (throwDots, auth-motion.ts); an
+    accepted passkey dissolves the card into the lime tick before the dashboard opens (sign-in-reveal.tsx). */
 export function StaffLoginForm() {
   const [state, action, pending] = useActionState(staffLogin, {});
   const passkey = usePasskeySignIn();
+  const pwBox = useRef<HTMLDivElement>(null);
+  const sentLength = useRef(0);
+  const [wrong, setWrong] = useState(false);
+  useEffect(() => {
+    if (!state.message) return;
+    const box = pwBox.current, input = box?.querySelector('input');
+    if (!box || !input) return;
+    setWrong(true);
+    let live = true;
+    throwDots(box, input, sentLength.current).then(() => { if (live) { input.value = ''; input.focus(); } });
+    return () => { live = false; };
+  }, [state]);
+  function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const fd = new FormData(e.currentTarget);
+    sentLength.current = String(fd.get('password') ?? '').length;
+    startTransition(() => action(fd));
+  }
   return (
-    <form action={action} className="block" noValidate>
+    <form action={action} onSubmit={send} className="auth-form" noValidate>
       <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="username" required /></div>
-      <div className="field"><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
-      <div className="btn-row">
-        <button className="btn btn--primary" type="submit" disabled={pending}>Continue</button>
-        {passkey.supported !== false ? (
-          <button className="btn btn--secondary" type="button" onClick={passkey.signIn} disabled={passkey.busy || passkey.supported === null}>Sign in with a passkey</button>
-        ) : null}
-      </div>
-      <p className={state.message ? 'err' : 'status-line'} role="status">{state.message ?? ''}</p>
-      {passkey.supported === false ? (
-        <p className="t-small muted">This browser or address cannot use passkeys: sign in with your password and code.</p>
+      <div className="field"><label htmlFor="password">Password</label>
+        <PasswordBox id="password" name="password" autoComplete="current-password" boxRef={pwBox} invalid={wrong} describedBy="signin-message" onInput={() => setWrong(false)} /></div>
+      <p className={state.message ? 'err' : 'status-line'} role="status" id="signin-message">{state.message ?? ''}</p>
+      <button className="btn btn--primary auth-btn" type="submit" disabled={pending}>{pending ? <span className="auth-spin" aria-hidden="true" /> : null}Continue</button>
+      {passkey.supported !== false ? (
+        <>
+          <p className="auth-or">or</p>
+          <button className="btn btn--secondary auth-btn" type="button" onClick={passkey.signIn} disabled={passkey.busy || passkey.supported === null}>
+            {passkey.busy && !passkey.message ? <span className="auth-spin" aria-hidden="true" /> : <FaceIcon />}Sign in with a passkey</button>
+          <p className={passkey.message ? 'err' : 'status-line'} role="status">{passkey.busy && !passkey.message ? 'Waiting for your passkey…' : passkey.message}</p>
+        </>
       ) : (
-        <p className={passkey.message ? 'err' : 'status-line'} role="status">{passkey.busy && !passkey.message ? 'Waiting for your passkey…' : passkey.message}</p>
+        <p className="t-small muted">This browser or address cannot use passkeys: sign in with your password and code.</p>
       )}
     </form>
   );
 }
 
+/** A password field with the eye that shows what was typed (and hides it again). `children` sit in the field's box:
+    the line under a new password (NewPasswordField), the thrown dots (throwDots). */
+export function PasswordBox({ id, name, autoComplete, minLength, boxRef, invalid, describedBy, onInput, children }: {
+  id: string; name: string; autoComplete: string; minLength?: number; boxRef?: React.Ref<HTMLDivElement>; invalid?: boolean;
+  describedBy?: string; onInput?: (e: React.FormEvent<HTMLInputElement>) => void; children?: React.ReactNode;
+}) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="auth-pw" ref={boxRef}>
+      <input id={id} name={name} type={shown ? 'text' : 'password'} autoComplete={autoComplete} minLength={minLength} required
+        aria-invalid={invalid || undefined} aria-describedby={describedBy} onInput={onInput} autoCapitalize="none" spellCheck={false} />
+      <button className="auth-eye" type="button" aria-label={shown ? 'Hide the password' : 'Show the password'} aria-pressed={shown} aria-controls={id}
+        onClick={() => setShown((v) => !v)}><EyeIcon off={shown} /></button>
+      {children}
+    </div>
+  );
+}
+
+/** A new staff member's own password (/admin/password, the first time): the line under the field sags red while the
+    password is too short or only letters, and runs straight and lime once it will be accepted. The same rule as the
+    server's (passwordProblem in lib/auth/password.ts): 12 to 200 characters, not only the letters a to z. */
+export function NewPasswordField() {
+  const [value, setValue] = useState('');
+  const long = value.length >= 12, mixed = !/^[a-zA-Z]+$/.test(value), ok = long && mixed && value.length <= 200;
+  const state = !value ? 'empty' : ok ? 'good' : 'weak';
+  const sag = state === 'weak' ? Math.min(12, 3 + Math.max(0, 12 - value.length)) : 0;
+  const hint = state === 'empty' || ok ? '12 characters or more, not only letters'
+    : !long ? `${12 - value.length} more character${12 - value.length === 1 ? '' : 's'}, not only letters`
+    : value.length > 200 ? '200 characters or fewer' : 'Add a number or a symbol';
+  return (
+    <div className="field"><label htmlFor="next">New password</label>
+      <PasswordBox id="next" name="next" autoComplete="new-password" minLength={12} describedBy="next-hint" onInput={(e) => setValue(e.currentTarget.value)}>
+        <svg className="auth-rope" data-state={state} viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d={`M0 2 Q50 ${2 + 2 * sag} 100 2`} /></svg>
+      </PasswordBox>
+      <p className="auth-hint" data-state={state} id="next-hint">
+        <span className="auth-hint__icon" aria-hidden="true">{ok ? <svg viewBox="0 0 24 24"><path d="M6.5 12.5l3.6 3.6 7.4-8" /></svg> : null}</span>{hint}</p>
+    </div>
+  );
+}
+
+/** The authenticator code (signing in, and turning two-factor on): six boxes over one real field named "code", so
+    pasting, the phone's suggested code and password managers fill it as one. The sixth digit sends it. A refused code
+    drops out of its boxes in red; an accepted one goes on to the dashboard, which opens from the tick. */
 export function MfaForm({ label }: { label: string }) {
   const [state, action, pending] = useActionState(mfaConfirm, {});
+  const [code, setCode] = useState('');
+  const [round, setRound] = useState(0);          // a new set of boxes after a refusal (the dropped digits stay dropped)
+  const [focused, setFocused] = useState(false);
+  const [wrong, setWrong] = useState(false);
+  const [short, setShort] = useState('');
+  const otp = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!state.message) return;
+    forgetSignIn();
+    setWrong(true);
+    let live = true;
+    throwDigits([...(otp.current?.querySelectorAll<HTMLElement>('.auth-box > b') ?? [])]).then(() => {
+      if (!live) return;
+      setCode(''); setRound((r) => r + 1);
+    });
+    return () => { live = false; };
+  }, [state]);
+  // the new boxes take the cursor back
+  useEffect(() => { if (round) otp.current?.querySelector('input')?.focus(); }, [round]);
+  function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const fd = new FormData(e.currentTarget);
+    if (String(fd.get('code') ?? '').length !== 6) { setShort('Type all six digits from your authenticator app.'); otp.current?.querySelector('input')?.focus(); return; }
+    noteSignIn('code', e.currentTarget.closest('.auth-card'));
+    startTransition(() => action(fd));
+  }
+  function type(e: React.ChangeEvent<HTMLInputElement>) {
+    const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+    setCode(v); setWrong(false); setShort('');
+    if (v.length === 6 && code.length < 6 && !pending) requestAnimationFrame(() => form.current?.requestSubmit());
+  }
+  // the cursor always stands after the last digit, where the boxes show it
+  function keepAtEnd(e: React.SyntheticEvent<HTMLInputElement>) {
+    const el = e.currentTarget, end = el.value.length;
+    if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end);
+  }
+  const message = short || state.message || '';
   return (
-    <form action={action} className="block" noValidate>
-      <div className="field"><label htmlFor="code">Six-digit code from your authenticator app</label>
-        <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required /></div>
-      <div className="btn-row"><button className="btn btn--primary" type="submit" disabled={pending}>{label}</button></div>
-      <p className={state.message ? 'err' : 'status-line'} role="status">{state.message ?? ''}</p>
+    <form action={action} onSubmit={send} className="auth-form" ref={form} noValidate>
+      <div className="field auth-code"><label htmlFor="code"><AuthAppIcon />Code from your authenticator app</label>
+        <div className={`auth-otp${wrong ? ' is-wrong' : ''}`} key={round} ref={otp}>
+          <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required
+            value={code} onChange={type} onSelect={keepAtEnd} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+            aria-invalid={wrong || undefined} aria-describedby="code-message" />
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className={`auth-box${i < code.length ? ' is-filled' : ''}${focused && i === Math.min(code.length, 5) ? ' is-here' : ''}`} aria-hidden="true"><b>{code[i] ?? ''}</b></span>
+          ))}
+        </div>
+      </div>
+      <p className={message ? 'err' : 'status-line'} role="status" id="code-message">{message}</p>
+      <button className="btn btn--primary auth-btn" type="submit" disabled={pending}>{pending ? <span className="auth-spin" aria-hidden="true" /> : null}{label}</button>
     </form>
   );
 }
@@ -97,7 +211,7 @@ function usePasskeySignIn() {
       if (!start.options) { setMessage(start.message ?? 'Passkey sign-in is not available here.'); return; }
       const answer = await startAuthentication({ optionsJSON: start.options });
       const done = await passkeySignInFinish(answer);
-      if (done.ok) { leaving = true; window.location.assign('/admin'); return; }
+      if (done.ok) { leaving = true; noteSignIn('passkey', null, true); await showTick(); window.location.assign('/admin'); return; }
       setMessage(done.message ?? 'The passkey could not be confirmed.');
     } catch (err) {
       setMessage(passkeyProblem(err));

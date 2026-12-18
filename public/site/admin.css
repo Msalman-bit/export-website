@@ -1,26 +1,194 @@
 /* Admin: the site's tokens, a fixed sidebar, dense tables. Same type, colours and radius as the site. */
 body.admin { background: var(--surface); }
-/* the signed-out screens (sign-in, two-factor): the name top left at --edge, the form in the middle of the screen on
-   the plain page (centred on the whole screen: its lower padding matches the name's row above it), near the top on a
-   phone. The section is the kit's hero (its one entrance), not a full-screen section of the site: its height and
-   padding are its own */
-.admin__auth { --edge: clamp(16px, 2.2vw, 32px); min-height: 100vh; min-height: 100svh; background: var(--bg); }
-.admin__auth > .auth-split { height: auto; min-height: 100vh; min-height: 100svh; padding: var(--edge); display: grid;
-  grid-template-rows: auto 1fr; gap: var(--s-6); }
-.auth-split__logo { color: var(--ink); font-size: 18px; justify-self: start; min-height: 44px; }
-.auth-split > .auth { align-self: center; justify-self: center; width: min(100%, 400px); padding-bottom: calc(44px + var(--s-6)); }
-.auth-split > .auth .page-head h1 { font-size: clamp(36px, 3.2vw, 48px); }
-/* the kit's form size here (system.md, Forms): 48px fields with 16px text, so a phone never enlarges the page when a
-   field is tapped (iPhones do below 16px); the dense 40px fields stay inside the admin */
-.admin .admin__auth .field input { height: 48px; font-size: 16px; }
-@media (max-width: 639px) { .auth-split > .auth { align-self: start; padding-block: var(--s-4) var(--s-6); } }
-/* from 640px the sign-in's button pair spans the form: "Sign in with a passkey" on its left edge, Continue on its right.
-   Only the picture is mirrored: Continue stays first in the page, so Tab after the password still reaches it first,
-   and on a phone it stays the kit's stack (Continue, the link under it) */
-@media (min-width: 640px) {
-  .admin__auth .auth form > .btn-row:has(> .btn--secondary) { flex-direction: row-reverse; justify-content: space-between; }
-  .admin__auth .auth form > .btn-row > .btn--secondary { padding-inline: 0; }
+/* ---------- the sign-in screens (owner, 2026-12-18, after a reel he liked; auth-ui.tsx, forms.tsx, auth-motion.ts) ----------
+   Sign-in, the authenticator code, setting it up and a new staff member's own password: one white card, a little
+   rounded, in the middle of the screen over the admin seen through frosted glass (.ghost: plain shapes, never data).
+   The card stays from page to page; only what is inside it changes (each part rises in). Black and white, lime for
+   the mark, the focus ring, the good new password and the tick; red only for a refusal. Under 640px the card fills
+   the width near the top. 48px fields with 16px text, so a phone never enlarges the page when a field is tapped. */
+.admin__auth { position: relative; isolation: isolate; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
+  padding: 48px 24px; background: var(--surface); }
+.ghost { position: fixed; inset: -40px; z-index: -1; display: grid; grid-template-columns: 104px minmax(0, 1fr); filter: blur(12px);
+  pointer-events: none; user-select: none; overflow: hidden; }
+.ghost::after { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--surface) 18%, transparent); }
+.ghost :is(i, b, s, p) { display: block; margin: 0; text-decoration: none; }
+.ghost__rail { display: grid; align-content: start; justify-items: center; gap: 22px; padding: 62px 0 0 40px; background: var(--ink); }
+.ghost__rail i { width: 22px; height: 22px; border-radius: 6px; background: #3b3b3b; }
+.ghost__rail i.is-logo { width: 28px; height: 28px; margin-bottom: 14px; background: var(--accent); }
+.ghost__rail i.is-on { background: var(--accent); }
+.ghost__main { display: grid; gap: 28px; align-content: start; min-width: 0; padding: 84px 48px 48px; }
+.ghost__hello { display: grid; gap: 12px; }
+.ghost__hello b { width: min(340px, 70%); height: 34px; border-radius: 6px; background: #1b1b1b; }
+.ghost__hello s { width: 220px; height: 14px; border-radius: 4px; background: #b9bec4; }
+.ghost__tabs { display: flex; gap: 8px; }
+.ghost__tabs i { width: 84px; height: 30px; border-radius: 15px; background: #dfe2e5; }
+.ghost__tabs i:first-child { background: var(--ink); }
+.ghost__grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; }
+.ghost__col { display: grid; gap: 24px; align-content: start; }
+.ghost__box { display: grid; gap: 14px; padding: 22px; border-radius: 12px; background: var(--bg); }
+.ghost__box > s { width: 140px; height: 14px; border-radius: 4px; background: #2a2a2a; }
+.ghost__chart { grid-template-columns: 120px minmax(0, 1fr); align-items: end; }
+.ghost__chart > b { width: 96px; height: 64px; border-radius: 8px; background: var(--ink); }
+.ghost__chart > span { display: flex; align-items: end; gap: 6px; height: 130px; overflow: hidden; }
+.ghost__chart > span i { flex: none; width: 9px; height: calc(var(--n) * 13px);
+  background: radial-gradient(circle at 4.5px 4.5px, var(--ink) 4.5px, transparent 5px) left bottom / 9px 13px repeat-y; }
+.ghost__chart > span i:last-child { background-image: radial-gradient(circle at 4.5px 4.5px, var(--accent) 4.5px, transparent 5px); }
+.ghost__box > p { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 16px; align-items: center; height: 30px; }
+.ghost__box > p s { height: 12px; border-radius: 4px; background: #c9cdd2; }
+.ghost__box > p s:first-child { width: 70%; background: #3a3a3a; }
+.ghost__box > p > i { height: 8px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--ink) calc(var(--d) * 100% / 11), var(--accent) 0 calc((var(--d) + 1) * 100% / 11), #d7dade 0); }
+.ghost__box > p.is-need { grid-template-columns: 10px minmax(0, 1fr); gap: 12px; height: 26px; }
+.ghost__box > p.is-need i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.ghost__box > p.is-need s { width: 80%; background: #3a3a3a; }
+.ghost__bar { display: none; }
+
+.auth-stage { position: relative; z-index: 1; width: min(100%, 420px); display: grid; gap: 20px; justify-items: center;
+  animation: auth-rise 480ms cubic-bezier(.2, .7, .2, 1) both; }
+.auth-card { width: 100%; display: grid; gap: 24px; padding: 32px; border-radius: 12px; background: color-mix(in oklab, var(--bg) 92%, transparent);
+  box-shadow: 0 0 0 1px rgb(8 8 8 / .06), 0 1px 2px rgb(8 8 8 / .05), 0 16px 32px -12px rgb(8 8 8 / .16), 0 48px 96px -32px rgb(8 8 8 / .24); }
+.auth-card > * { animation: auth-in 320ms cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+@keyframes auth-in { from { opacity: 0; transform: translateY(6px); } }
+.auth-head { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: center; }
+.auth-tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--accent); color: var(--ink); }
+.auth-tile svg { width: 22px; height: 22px; }
+.admin .auth-head h1 { margin: 0; font: 600 22px/1.15 var(--font-text); letter-spacing: -0.015em; }
+.auth-head p, .auth-lead { margin: 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.auth-head p { margin-top: 3px; line-height: 1.35; }
+.auth-lead { margin-top: -8px; }
+.auth-form { display: grid; gap: 16px; }
+.auth-card .field { font-size: 14px; }
+.admin .auth-card .field input { height: 48px; padding: 0 14px; border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent); border-radius: 8px;
+  background: var(--bg); font-size: 16px; transition: border-color .15s ease, box-shadow .15s ease; }
+.admin .auth-card .field input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 55%, transparent); }
+.admin .auth-card .field input[aria-invalid="true"] { border: 1px solid #b3261e; box-shadow: 0 0 0 4px color-mix(in oklab, #b3261e 14%, transparent); }
+.auth-card .err { margin: 0; color: #b3261e; font-size: 14px; line-height: 1.4; }
+.auth-card .flash { margin: 0; border-radius: 8px; }
+.auth-card .auth-btn { width: 100%; height: 48px; gap: 10px; border-radius: 8px; font-size: 16px; text-decoration: none; }
+/* the passkey's button: a white button with a hairline, not the kit's underlined link look of data-buttons="block" */
+.admin .auth-card .btn--secondary.auth-btn { padding-inline: 16px; border-color: color-mix(in oklab, var(--ink) 16%, transparent); background: var(--bg); text-decoration: none; }
+.admin .auth-card .btn--secondary.auth-btn:hover { border-color: color-mix(in oklab, var(--ink) 35%, transparent); background: color-mix(in oklab, var(--bg) 94%, var(--ink)); }
+.auth-btn svg { width: 22px; height: 22px; flex: none; }
+.auth-btn:disabled { opacity: 1; cursor: progress; }
+.auth-spin { width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: auth-spin .7s linear infinite; }
+@keyframes auth-spin { to { transform: rotate(1turn); } }
+.auth-or { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 0; color: var(--muted); font-size: 13px; }
+.auth-or::before, .auth-or::after { content: ""; height: 1px; background: var(--line); }
+.auth-foot { margin: 0; text-align: center; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.auth-foot b { font-weight: 500; color: var(--ink); }
+.auth-link { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 8px; color: var(--ink);
+  font-size: 14px; text-decoration: none; background: color-mix(in oklab, var(--bg) 55%, transparent); transition: background-color .15s ease; }
+.auth-back:hover { background: var(--bg); }
+.auth-back svg { width: 16px; height: 16px; }
+/* the password's eye, the thrown dots (throwDots) and the line under a new password (NewPasswordField) */
+.auth-pw { position: relative; }
+.admin .auth-card .auth-pw input { padding-right: 52px; }
+.auth-pw input.is-thrown { color: transparent; caret-color: transparent; }
+.auth-eye { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.auth-eye:hover { color: var(--ink); }
+.auth-eye:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.auth-eye svg { width: 20px; height: 20px; }
+.auth-throw { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.auth-throw i { position: absolute; top: 0; left: 0; width: 7px; height: 7px; border-radius: 50%; background: #b3261e; will-change: transform, opacity; }
+.auth-rope { position: absolute; top: calc(100% - 2px); left: 1px; width: calc(100% - 2px); height: 24px; overflow: visible; pointer-events: none; }
+.auth-rope path { fill: none; stroke: transparent; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke;
+  transition: d .35s cubic-bezier(.3, 1.4, .5, 1), stroke .2s ease; }
+.auth-rope[data-state="weak"] path { stroke: #b3261e; }
+.auth-rope[data-state="good"] path { stroke: var(--accent); }
+.auth-hint { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--muted); }
+.auth-hint__icon { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border: 1.5px solid color-mix(in oklab, var(--ink) 25%, transparent); border-radius: 50%; }
+.auth-hint__icon svg { width: 12px; height: 12px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.auth-hint[data-state="weak"] { color: #b3261e; }
+.auth-hint[data-state="weak"] .auth-hint__icon { border-color: currentColor; }
+.auth-hint[data-state="good"] { color: var(--ink); }
+.auth-hint[data-state="good"] .auth-hint__icon { border-color: var(--accent); background: var(--accent); }
+/* the six code boxes: one real field over them, out of sight, takes the typing, pasting and the phone's suggestion */
+.auth-code label { display: flex; align-items: center; gap: 8px; }
+.auth-code label svg { width: 18px; height: 18px; flex: none; }
+.auth-otp { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 4px repeat(3, minmax(0, 1fr)); gap: 8px; }
+.admin .auth-card .auth-otp input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; border: 0; background: transparent;
+  color: transparent; caret-color: transparent; box-shadow: none; cursor: text; }
+.admin .auth-card .auth-otp input:is(:focus, [aria-invalid="true"]) { border: 0; box-shadow: none; outline: none; }   /* the boxes show it */
+.auth-otp input::selection { background: transparent; }
+.auth-box { display: grid; place-items: center; height: 60px; border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent); border-radius: 8px;
+  background: var(--bg); font: 500 26px/1 var(--font-text); font-variant-numeric: tabular-nums; transition: border-color .15s ease, box-shadow .15s ease; }
+.auth-box:nth-of-type(4) { grid-column-start: 5; }
+.auth-box b { display: block; font-weight: inherit; }
+.auth-box.is-filled { border-color: color-mix(in oklab, var(--ink) 40%, transparent); }
+.auth-box.is-here { border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 55%, transparent); }
+.auth-box.is-here:not(.is-filled)::after { content: ""; width: 2px; height: 26px; border-radius: 1px; background: var(--ink); animation: auth-caret 1s steps(1) infinite; }
+@keyframes auth-caret { 50% { opacity: 0; } }
+.auth-otp.is-wrong .auth-box { border-color: #b3261e; }
+.auth-steps { display: grid; gap: 6px; margin: 0; padding-left: 1.2em; font-size: 15px; line-height: 1.45; list-style: decimal; }
+.auth-steps li::marker { color: var(--muted); font-weight: 600; }
+.auth-qr { display: grid; justify-items: center; gap: 10px; margin: 0; }
+.auth-qr .qr { width: 184px; height: 184px; border-radius: 8px; }
+.auth-qr figcaption { font-size: 14px; letter-spacing: .04em; text-align: center; text-wrap: balance; }   /* breaks between the groups of four, never inside one */
+@media (max-height: 700px) { .admin__auth { padding-block: 16px; } .auth-stage { gap: 12px; } }
+@media (max-width: 639px) {
+  .admin__auth { place-items: start center; padding: 40px 16px 32px; }
+  .auth-card { gap: 22px; padding: 24px 20px; }
+  .auth-otp { grid-template-columns: repeat(3, minmax(0, 1fr)) 2px repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .auth-box { height: 54px; font-size: 24px; }
+  .ghost { grid-template-columns: minmax(0, 1fr); }
+  .ghost__rail { display: none; }
+  .ghost__main { gap: 18px; padding: 68px 56px 160px; }
+  .ghost__grid, .ghost__col { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ghost__chart, .ghost__box > p { grid-template-columns: minmax(0, 1fr); }
+  .ghost__box > p:not(.is-need) > i { display: none; }
+  .ghost__bar { position: absolute; left: 52px; right: 52px; bottom: 54px; display: flex; align-items: center; justify-content: space-around;
+    height: 60px; border-radius: 30px; background: var(--ink); }
+  .ghost__bar i { width: 22px; height: 22px; border-radius: 6px; background: #3b3b3b; }
+  .ghost__bar i.is-on { background: var(--accent); }
 }
+/* the finished sign-in: the card dissolves into a lime tick in the middle of the screen (html.si-done, after a passkey,
+   before the dashboard loads; html.si-on over the dashboard, sign-in-reveal.tsx), then a circle grows out of the tick
+   and uncovers the dashboard (its shell clipped to the circle), a lime ring on its edge. Under one second in all */
+.si-top, .si-reveal, .si-card { display: none; }
+html:is(.si-done, .si-on) .si-top { position: fixed; inset: 0; z-index: 70; display: block; pointer-events: none; }
+.si-tick { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 96px; height: 96px; margin: -48px 0 0 -48px;
+  border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 10px color-mix(in oklab, var(--accent) 28%, transparent); }
+.si-tick svg { width: 48px; height: 48px; fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.si-ring { position: absolute; top: 50%; left: 50%; width: 96px; height: 96px; translate: -50% -50%; border: 3px solid var(--accent); border-radius: 50%; opacity: 0; }
+@keyframes si-pop { from { opacity: 0; transform: scale(.4); } 70% { transform: scale(1.06); } }
+@keyframes si-draw { from { stroke-dashoffset: 1; } }
+@keyframes si-fade { to { opacity: 0; transform: scale(1.15); } }
+@keyframes si-out { to { opacity: 0; transform: scale(.96); } }
+@keyframes si-open { from { clip-path: circle(48px at 50% 50vh); } to { clip-path: circle(150vmax at 50% 50vh); } }
+@keyframes si-ring { 0% { width: 96px; height: 96px; opacity: 1; } 80% { opacity: 1; } 100% { width: 300vmax; height: 300vmax; opacity: 0; } }
+html.si-done .auth-stage { animation: si-out .2s ease-in both; }
+html:is(.si-done, .si-on) .si-tick { animation: si-pop .32s cubic-bezier(.3, 1.4, .5, 1) .06s both; }
+html:is(.si-done, .si-on) .si-tick path { animation: si-draw .24s ease-out .2s both; }
+html.si-on .si-reveal { position: fixed; inset: 0; z-index: 0; display: block; pointer-events: none; background: var(--surface); }
+html.si-on .admin__shell { position: relative; z-index: 1; animation: si-open .48s cubic-bezier(.65, 0, .25, 1) .3s both; }
+html.si-on .si-tick { animation: si-pop .32s cubic-bezier(.3, 1.4, .5, 1) .06s both, si-fade .16s ease-in .52s forwards; }
+html.si-on .si-ring { animation: si-ring .48s cubic-bezier(.65, 0, .25, 1) .3s both; }
+html:is(.si-on, .si-swap) .si-card { position: absolute; top: var(--si-y); left: var(--si-x); display: block; width: var(--si-w); height: var(--si-h); border-radius: 12px;
+  background: var(--bg); box-shadow: 0 16px 32px -12px rgb(8 8 8 / .16), 0 48px 96px -32px rgb(8 8 8 / .24); animation: si-out .22s ease-in both; }
+/* the tick already showed on the sign-in page (a passkey; or the page loaded afresh after the code, html.si-swap: the
+   card's content is hidden at once, a plain card where it stood fades into the tick): no card, no second pop, the
+   circle opens sooner */
+html.si-swap .auth-stage { visibility: hidden; animation: none; }
+html.si-on[data-si="shown"] .si-card { display: none; }
+html.si-on[data-si="shown"] .si-tick { animation: si-fade .16s ease-in .34s forwards; }
+html.si-on[data-si="shown"] .si-tick path { animation: none; }
+html.si-on[data-si="shown"] :is(.admin__shell, .si-ring) { animation-delay: .12s; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-stage, .auth-card > * { animation: auth-fade .2s ease-out both; }
+  .auth-spin { animation-duration: 1.6s; }
+  html.si-done .auth-stage { animation: auth-fade-out .2s ease-out both; }
+  html:is(.si-done, .si-on) .si-tick { animation: auth-fade .2s ease-out both; }
+  html.si-on .si-tick, html.si-on[data-si="shown"] .si-tick { animation: auth-fade .2s ease-out both, auth-fade-out .3s ease-out .45s forwards; }
+  html:is(.si-done, .si-on) .si-tick path { animation: none; }
+  html.si-on .admin__shell, html.si-on[data-si="shown"] .admin__shell { animation: auth-fade .35s ease-out .4s both; }
+  html.si-on .si-ring { display: none; }
+  html:is(.si-on, .si-swap) .si-card { animation: auth-fade-out .2s ease-out both; }
+}
+@keyframes auth-fade { from { opacity: 0; } }
+@keyframes auth-fade-out { to { opacity: 0; } }
 /* the menu (rail.tsx): from 640px a slim black strip on the left, an icon a line, that widens over the page while the
    mouse is on it (or the keyboard is in it, or a panel is open) to show the names; Catalogue, Content, System and the
    account open a panel beside it. The page you are on is lime, and so is the group it is in. --w is the strip's width,
