@@ -7,6 +7,7 @@ import { countryName } from '@/lib/inquiry/countries';
 import { byMonth, guides, lastMonths, plural, top } from '@/lib/charts';
 import { Flash, Status, day, type SP } from '../ui';
 import { LiveSearch } from '../live-search';
+import { ChartTabs } from '../chart-tabs';
 import { Bars, ChartCard, ChartTable, Columns, GuideLegend } from '../charts';
 
 const ASKED: [s.InquiryType, string][] = [
@@ -48,10 +49,10 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
       <div className="admin-head"><h1>Inquiries</h1><a className="btn btn--secondary" href="/api/admin/export?table=inquiries">Export as CSV</a></div>
       <Flash sp={sp} />
       {/* the charts show from the first day: empty, they say so */}
-      <div className="ch-row ch-row--inquiries">
+      <ChartTabs className="ch-row ch-row--inquiries" names={['Per month', 'Status', 'Asked for']}>
         {/* the graph over time on the left, the other cards stacked on the right (as on the dashboard) */}
         <div className="ch-main">
-          <ChartCard title="Inquiries per month" figure={perMonth[11].length} aside={<GuideLegend guides={trend} per="a month" />}
+          <ChartCard tab={0} title="Inquiries per month" figure={perMonth[11].length} aside={<GuideLegend guides={trend} per="a month" />}
             sub={<>this month so far · {plural(year.length, 'inquiry', 'inquiries')} in the last 12 months</>}
             table={<ChartTable head={['Month', 'Received', 'Quotation requests', 'Sample requests', 'Other']} rows={months.map((m, i) => [m.long, perMonth[i].length, ofType(perMonth[i], 'quote'), ofType(perMonth[i], 'sample'), ofType(perMonth[i], 'other')])} />}>
             <Columns unit={['inquiry', 'inquiries']} guides={trend} per="a month" label={`Inquiries received per month, ${months[0].long} to ${months[11].long}: ${perMonth.map((l, i) => `${months[i].short} ${l.length}`).join(', ')}.`}
@@ -59,10 +60,10 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
           </ChartCard>
         </div>
         <div className="ch-side">
-          <ChartCard title="Where they stand" figure={total - done} sub={<>open · {done} completed</>}>
+          <ChartCard tab={1} title="Where they stand" figure={total - done} sub={<>open · {done} completed</>}>
             <Bars label="Inquiries at each step" rows={s.INQUIRY_STATUSES.map((st) => ({ label: STATUS_LABEL[st], value: cn[st] ?? 0, href: `/admin/inquiries?status=${st}`, accent: st === 'new' }))} />
           </ChartCard>
-          <ChartCard title="What they ask for" aside={<span className="ch-aside">12 months</span>}>
+          <ChartCard tab={2} title="What they ask for" aside={<span className="ch-aside">12 months</span>}>
             <Bars label="Inquiries by kind, last 12 months" rows={ASKED.map(([t, label]) => ({ label, value: year.filter((i) => i.type === t).length, href: `/admin/inquiries?type=${t}` }))} />
             {countries.rows.length ? (
               <>
@@ -73,7 +74,7 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
             ) : <p className="ch-note">No inquiries in the last 12 months yet. They arrive from the website’s quotation, sample and contact forms.</p>}
           </ChartCard>
         </div>
-      </div>
+      </ChartTabs>
       <LiveSearch>
         <div className="field"><label htmlFor="q">Search</label><input id="q" name="q" defaultValue={sp.q} placeholder="" /></div>
         <div className="field"><label htmlFor="status">Status</label>

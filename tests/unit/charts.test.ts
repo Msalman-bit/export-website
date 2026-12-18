@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageText, byCurrency, byMonth, days, guides, lastMonths, plural, ringDash, top, wholeMoney } from '@/lib/charts';
+import { averageText, byCurrency, byMonth, days, guides, lastMonths, plural, ringDash, top, trendRuns, wholeMoney } from '@/lib/charts';
 
 const NOW = new Date('2026-12-17T12:00:00Z');
 
@@ -73,6 +73,23 @@ describe('chart guides', () => {
     expect(steady.trend.find((p) => p.x === 1.5)!.y).toBeCloseTo(5);
     const falling = guides([9, 4, 1, 0, 0, 0, 0], 0);
     expect(Math.min(...falling.trend.map((p) => p.y))).toBeGreaterThanOrEqual(0);
+  });
+
+  it('draws no trend when most finished columns are empty (one spike says nothing about a trend)', () => {
+    const g = guides([0, 474, 0, 0, 3, 0, 0, 1, 0, 0, 0], 0);
+    expect(g.average).toBeCloseTo(47.8);
+    expect(g.trend).toEqual([]);
+  });
+
+  it('cuts the trend into rising and falling runs that meet', () => {
+    const p = (ys: number[]) => ys.map((y, x) => ({ x, y }));
+    expect(trendRuns(p([1, 2, 3]))).toEqual([{ down: false, points: p([1, 2, 3]) }]);
+    expect(trendRuns(p([4, 1, 0, 1, 4]))).toEqual([
+      { down: true, points: p([4, 1, 0]) },
+      { down: false, points: [{ x: 2, y: 0 }, { x: 3, y: 1 }, { x: 4, y: 4 }] },
+    ]);
+    expect(trendRuns(p([2, 2]))).toEqual([{ down: false, points: p([2, 2]) }]);
+    expect(trendRuns([])).toEqual([]);
   });
 
   it('writes an average short', () => {

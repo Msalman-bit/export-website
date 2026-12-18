@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/auth/session';
 import { STATUS_LABEL } from '@/lib/status';
 import { byCurrency, byMonth, days, guides, lastMonths, plural, wholeMoney } from '@/lib/charts';
 import { Flash, Status, day, money, type SP } from '../ui';
+import { ChartTabs } from '../chart-tabs';
 import { AgeBars, ChartCard, ChartTable, Columns, GuideLegend, Ring } from '../charts';
 
 const AGES = 6;   // open orders shown by age; the rest are counted under the bars
@@ -56,10 +57,10 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
       <div className="admin-head"><h1>Orders and production</h1><a className="btn btn--secondary" href="/api/admin/export?table=orders">Export as CSV</a></div>
       <Flash sp={sp} />
       {/* the charts show from the first day: empty, they say so */}
-      <div className="ch-row ch-row--orders">
+      <ChartTabs className="ch-row ch-row--orders" names={['Per month', 'Progress', 'Production', 'By age']}>
         {/* the graph over time on the left, the other cards stacked on the right (as on the dashboard) */}
         <div className="ch-main">
-          <ChartCard title="Orders per month" figure={perMonth[11].length} aside={<GuideLegend guides={trend} per="a month" />}
+          <ChartCard tab={0} title="Orders per month" figure={perMonth[11].length} aside={<GuideLegend guides={trend} per="a month" />}
             sub={<>this month so far · {plural(perMonth.reduce((n, l) => n + l.length, 0), 'order', 'orders')} in the last 12 months</>}
             table={<ChartTable head={['Month', 'Orders', 'Value']} rows={months.map((m, i) => [m.long, perMonth[i].length, value(perMonth[i]).join(' · ') || '–'])} />}>
             <Columns unit={['order', 'orders']} guides={trend} per="a month" label={`Orders per month, ${months[0].long} to ${months[11].long}: ${perMonth.map((l, i) => `${months[i].short} ${l.length}`).join(', ')}.`}
@@ -67,13 +68,13 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
           </ChartCard>
         </div>
         <div className="ch-side">
-          <ChartCard title="Order progress" aside={<span className="ch-aside">12 months</span>}
+          <ChartCard tab={1} title="Order progress" aside={<span className="ch-aside">12 months</span>}
             table={<ChartTable head={['Colour', 'Stages', 'Orders']} rows={RING.map((g, i) => [g.colour, g.stages.map((st) => STATUS_LABEL[st]).join(', '), [done, busy, waiting][i]])} />}>
             <Ring done={done} busy={busy} waiting={waiting} parts={[RING[0].part, RING[1].part, RING[2].part]}
               label={`Order progress, ${plural(done + busy + waiting, 'order', 'orders')}: ${done} shipped or completed, ${busy} in production or quality inspection, ${waiting} confirmed and not started yet.`} />
             <p className="ch-note">Orders of the last 12 months, and older ones still open.</p>
           </ChartCard>
-          <ChartCard title="Production line" figure={open.length}
+          <ChartCard tab={2} title="Production line" figure={open.length}
             sub={<>{open.length === 1 ? 'order' : 'orders'} open{openValue.length ? ` · ${openValue.map((v) => wholeMoney(v.total, v.currency)).join(' · ')}` : ''}</>}>
             <ol className="ch-stages" aria-label="Orders at each stage">
               {perStage.map((p) => (
@@ -88,7 +89,7 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
               ))}
             </ol>
           </ChartCard>
-          <ChartCard title="Open orders by age" aside={<ul className="ch-legend" aria-hidden="true"><li><i />In this stage</li><li><i className="is-before" />Earlier stages</li></ul>}>
+          <ChartCard tab={3} title="Open orders by age" aside={<ul className="ch-legend" aria-hidden="true"><li><i />In this stage</li><li><i className="is-before" />Earlier stages</li></ul>}>
             {ages.length ? (
               <>
                 <AgeBars label="Open orders, the longest-running first: days since confirmed, and days in the stage they are in now"
@@ -98,7 +99,7 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
             ) : <p className="ch-note">{all.length ? 'No open orders. Every order is completed.' : 'No orders yet. An order is created from an accepted quotation on its inquiry.'}</p>}
           </ChartCard>
         </div>
-      </div>
+      </ChartTabs>
       <p className="t-small">Orders are created from an accepted quotation on its inquiry.</p>
       {stage ? <p className="t-small">Showing orders at the stage “{STATUS_LABEL[stage]}”. <a className="link" href="/admin/orders">Show all orders</a></p> : null}
       <div className="table-wrap"><table className="data"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Created</th><th>Stage</th></tr></thead><tbody>

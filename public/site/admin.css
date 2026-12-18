@@ -78,7 +78,11 @@ body.admin { background: var(--surface); }
 .admin__main { padding: var(--s-7) var(--s-7) var(--s-9); display: grid; gap: var(--s-6); align-content: start; min-width: 0; }
 .admin__main h1 { font-size: 36px; }
 .admin__main h2 { font-size: 22px; font-family: var(--font-text); font-weight: 500; letter-spacing: -0.01em; }
-.admin-head { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: end; justify-content: space-between; }
+/* a page's title row: a text link beside the title (Export as CSV) sits on the title's baseline and meets the page's
+   right edge (no side padding; on the left edge when the row wraps on a phone); a row of buttons is centred on it */
+.admin-head { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: baseline; justify-content: space-between; }
+.admin-head > .btn--secondary { padding-inline: 0; min-height: 0; }
+.admin-head > .btn-row, .admin-head > .dash-range { align-self: center; }
 .panel-box { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-5); display: grid; gap: var(--s-4); align-content: start; min-width: 0; }
 /* a panel placed straight in the page (Your account, Analytics > Reset) is not one of the kit's full-screen sections */
 .admin__main > section.panel-box { height: auto; padding: var(--s-5); }
@@ -91,13 +95,19 @@ body.admin { background: var(--surface); }
 @media (max-width: 639px) {
   .admin__shell { grid-template-columns: minmax(0, 1fr); }
   .rail { display: none; }
-  .admin__main { padding: var(--s-5) var(--s-5) calc(var(--s-8) + 64px + env(safe-area-inset-bottom)); }
-  .tabbar { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--p-inv-bg); }
-  .tabbar__tab { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 52px; padding: 2px; border: 0; background: none;
+  .admin__main { padding: var(--s-5) var(--s-5) calc(var(--s-8) + 84px + env(safe-area-inset-bottom)); }
+  /* a page's title on one line: 28px, a little less on a narrow phone, so the longest ("Testimonials and certificates")
+     fits beside the page's 24px edges; the dashboard's greeting keeps its size */
+  .admin__main h1:not(.dash-head h1) { font-size: clamp(22px, calc((100vw - 48px) / 12), 28px); }
+  /* the bar floats: a black pill clear of the screen's edges, with a soft shadow, the page passing under it */
+  .tabbar { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: grid;
+    grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 6px; border-radius: 999px; background: rgb(8 8 8 / .94);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgb(0 0 0 / .28), 0 2px 8px rgb(0 0 0 / .18), inset 0 0 0 1px rgb(255 255 255 / .08); }
+  .tabbar__tab { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 52px; padding: 2px; border: 0; border-radius: 999px; background: none;
     color: var(--p-inv-muted); font: 500 11px/1.1 var(--font-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .tabbar__tab[aria-current="page"], .tabbar__tab.is-here, .tabbar__tab[aria-expanded="true"] { color: var(--p-inv-ink); }
-  .tabbar__icon { position: relative; display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; color: var(--p-inv-ink);
+  .tabbar__icon { position: relative; display: grid; place-items: center; width: 48px; height: 28px; border-radius: 999px; color: var(--p-inv-ink);
     transition: background-color 120ms var(--ease); }
   .tabbar__tab:active .tabbar__icon { background: var(--p-inv-surface); }
   .tabbar__tab[aria-current="page"] .tabbar__icon, .tabbar__tab.is-here .tabbar__icon { background: var(--p-accent); color: var(--p-accent-ink); }
@@ -127,6 +137,30 @@ body.admin { background: var(--surface); }
 .filters-row .field { min-width: 160px; }
 .flash { padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: color-mix(in oklab, var(--p-accent) 35%, var(--bg)); font-size: 14px; }
 .flash--error { background: #fde8e6; color: #7a1610; }
+/* Analytics: the period's figures in one card, a hairline between them; the label at the top, the number and its
+   change on the period before at the foot (a lime chip up, a grey one down), so the numbers of a row line up; one
+   caption under the card says what the change compares with. Seven in a row, four under 1180px, two on a phone */
+.an-figures { margin: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--bg); border: 1px solid var(--line);
+  border-radius: var(--r-lg); overflow: hidden; }
+.an-figures > div { display: grid; grid-template-rows: 1fr auto auto; gap: 8px; padding: var(--s-4); box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
+.an-figures dt { color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.an-figures dd { margin: 0; }
+.an-figures strong { font-size: 30px; font-weight: 500; line-height: 1; letter-spacing: -0.02em; }
+.an-change { display: flex; align-items: center; min-height: 22px; color: var(--muted); font-size: 12px; }
+.an-caption { margin: calc(var(--s-6) * -1 + var(--s-2)) 0 0; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 1180px) {
+  .an-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .an-figures > div:last-child:nth-child(4n+3) { grid-column: span 2; }   /* the seventh closes its row */
+}
+/* a phone: two figures a row, the odd last one across; the period switch takes its own row under the title */
+@media (max-width: 639px) {
+  .an-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .an-figures > div { padding: var(--s-3); }
+  .an-figures > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .an-figures strong { font-size: 26px; }
+  .admin-head > .dash-range { flex: 1 1 100%; }
+  .dash-range a { white-space: nowrap; }
+}
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-4); }
 .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-4); display: grid; gap: var(--s-1); }
 .kpi strong { font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; }
@@ -231,7 +265,7 @@ body.admin { background: var(--surface); }
   font: 500 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
 .dash-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .dash-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
-.dash-legend i.is-new { background: var(--p-accent); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.dash-legend i.is-new { background: var(--p-accent); }
 
 .dash-chart { --dot: 13px; --gap: 3px; display: grid; gap: 6px; min-width: 0; }
 .dash-plot { position: relative; display: flex; align-items: stretch; height: calc(var(--rows) * (var(--dot) + var(--gap)) + 28px); padding-top: 28px;
@@ -239,7 +273,7 @@ body.admin { background: var(--surface); }
 .dash-col { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: var(--gap);
   padding-bottom: 4px; border-radius: 3px; }
 .dash-col > i { position: relative; flex: none; width: min(var(--dot), 80%); aspect-ratio: 1; border-radius: 50%; background: var(--ink); }
-.dash-col > i.is-new { background: var(--p-accent); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.dash-col > i.is-new { background: var(--p-accent); }
 .dash-col > i.is-empty { width: 3px; background: color-mix(in oklab, var(--ink) 22%, transparent); }   /* a day with none: a small mark on the line */
 .dash-col.is-now::before { content: ""; position: absolute; top: -28px; bottom: 0; left: 50%; border-left: 1.5px dashed var(--muted); }
 .dash-col:hover { background: color-mix(in oklab, var(--surface) 70%, transparent); }
@@ -283,7 +317,7 @@ body.admin { background: var(--surface); }
 .dash-alert { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; justify-content: space-between; padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
   border-radius: var(--r-md); background: var(--surface); font-size: var(--t-small); }
 .dash-alert p { margin: 0; display: flex; gap: var(--s-2); align-items: center; }
-.dash-alert p::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--p-accent); box-shadow: 0 0 0 1.5px var(--ink); }
+.dash-alert p::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--p-accent); }
 
 /* Needs you: a card for each new inquiry and each quotation not sent yet, the longest waiting first */
 .dash-queue { display: grid; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
@@ -336,7 +370,7 @@ body.admin { background: var(--surface); }
 .dash-steps { display: inline-flex; gap: 2px; vertical-align: middle; }
 .dash-steps i { width: 4px; height: 14px; border-radius: 1px; background: color-mix(in oklab, var(--ink) 14%, transparent); }
 .dash-steps i.is-done { background: var(--ink); }
-.dash-steps.is-new i.is-done { background: var(--p-accent); box-shadow: inset 0 0 0 1px var(--ink); }
+.dash-steps.is-new i.is-done { background: var(--p-accent); }
 
 /* Before launch: the pages still marked for review, each with the first two lines of its note */
 .dash-todo { display: grid; gap: var(--s-3); margin: 0; padding: 0; list-style: none; font-size: 14px; }
@@ -414,21 +448,21 @@ body.admin { background: var(--surface); }
   text-decoration-color: var(--line-strong); }
 .ch-table table { margin-top: var(--s-3); }
 
-/* columns, one a month: the bar grows from the baseline, rounded at its top; this month in lime with a black ring */
+/* columns, one a month: the bar grows from the baseline, rounded at its top; this month in plain lime */
 /* the columns grow into what the card has left (from 168px to 260px) and sit at its foot, so cards side by side end level */
 .ch-cols { flex: 1 0 168px; max-height: 260px; margin-top: auto; display: flex; align-items: stretch; padding-top: 20px; }
 .ch-main .ch-cols { flex: none; height: 300px; max-height: none; }   /* the big graph on the left: a little taller */
 /* the guides over the columns (lib/charts.ts, guides): the average of the finished months as a dashed grey line, the
-   trend through them as small lime dots with a black edge, so they show on the white and on the black bars alike. They
-   cover the bars' own area: under the 20px for the numbers on top, above the 18px row of month names */
+   trend through them as one thin lime line (owner, 2026-12-18: minimal, no outlines on lime anywhere). They cover the bars' own area: under the 20px for the numbers on top, above the 18px row of month names */
 .ch-cols { position: relative; }
 .ch-guides { position: absolute; left: 0; right: 0; top: 20px; bottom: 18px; pointer-events: none; }
 .ch-avg { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--muted); }
-.ch-trend { position: absolute; width: 6px; height: 6px; margin: 0 0 -3px -3px; border-radius: 50%; background: var(--p-accent);
-  box-shadow: 0 0 0 1.5px var(--ink); }
+.ch-trend { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ch-trend path { fill: none; stroke: var(--p-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ch-trend path.is-down { stroke: #b3261e; }   /* where the trend falls: the admin's red (owner, 2026-12-18) */
 .ch-legend i.is-avg { width: 16px; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed var(--muted); }
-/* the order progress ring (charts.tsx, Ring), like a watch's activity ring: the site's lime for shipped or completed
-   (with a thin black edge, as every lime mark), black for in production, the pale grey track for orders not started
+/* the order progress ring (charts.tsx, Ring), like a watch's activity ring: the site's lime for shipped or completed,
+   black for in production, the pale grey track for orders not started
    yet; the share done in the middle, the key under it */
 .ch-ring { --done: var(--p-accent); --wait: #e3e6e9; display: grid; justify-items: center; gap: var(--s-4); }
 .ch-ring__dial { position: relative; width: 184px; max-width: 100%; aspect-ratio: 1; }
@@ -437,7 +471,6 @@ body.admin { background: var(--surface); }
 .ch-ring__wait { stroke: var(--wait); }
 .ch-ring__busy { stroke: var(--ink); }
 .ch-ring__done { stroke: var(--done); }
-.ch-ring__edge { stroke: var(--ink); }
 .ch-ring__arrow { stroke: var(--ink); }
 .ch-ring__arrow.is-light { stroke: #ffffff; }
 .ch-ring__centre { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; }
@@ -447,22 +480,27 @@ body.admin { background: var(--surface); }
 .ch-ring__key li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0;
   border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.25; }
 .ch-ring__key i { width: 12px; height: 12px; border-radius: 50%; }
-.ch-ring__key i.is-done { background: var(--done); box-shadow: 0 0 0 1.5px var(--ink); }
+.ch-ring__key i.is-done { background: var(--done); }
 .ch-ring__key i.is-busy { background: var(--ink); }
 .ch-ring__key i.is-wait { background: var(--wait); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 14%, transparent); }
 .ch-ring__key small { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; }
 .ch-ring__key strong { font-size: 22px; font-weight: 500; line-height: 1; }
-.ch-legend i.is-trend { width: 7px; height: 7px; border-radius: 50%; background: var(--p-accent); box-shadow: 0 0 0 1.5px var(--ink); }
+.ch-legend i.is-trend { width: 16px; height: 2.5px; border-radius: 2px; background: var(--p-accent); }
+.ch-legend i.is-trend.is-down { background: #b3261e; }
 .ch-col { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; border-radius: 3px; }
 .ch-col__plot { position: relative; flex: 1 1 auto; }
 .ch-col__plot > i { position: absolute; bottom: 0; left: 50%; width: min(26px, 62%); min-height: 2px; transform: translateX(-50%);
   border-radius: 4px 4px 0 0; background: var(--ink); }
 .ch-col__plot > i.is-zero { height: 2px !important; border-radius: 1px; background: color-mix(in oklab, var(--ink) 18%, transparent); }
-.ch-col.is-now .ch-col__plot > i:not(.is-zero) { background: var(--p-accent); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ch-col.is-now .ch-col__plot > i:not(.is-zero) { background: var(--p-accent); }
 .ch-col__n { position: absolute; left: 0; right: 0; margin-bottom: 4px; text-align: center; font: 600 12px/1 var(--font-mono); }
 .ch-col__label { flex: none; box-sizing: border-box; height: 18px; width: 100%; padding-top: 6px; border-top: 1px solid var(--line); text-align: center; color: var(--muted);
   font: 500 10.5px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .ch-col.is-now .ch-col__label { color: var(--ink); font-weight: 600; }
+/* sparse names (Analytics' days) are wider than their column: centred on it, the first and the last kept inside the chart */
+.ch-cols--sparse .ch-col__label { display: flex; justify-content: center; }
+.ch-cols--sparse .ch-col.is-start .ch-col__label { justify-content: flex-start; }
+.ch-cols--sparse .ch-col.is-end .ch-col__label { justify-content: flex-end; }
 .ch-col:hover { background: color-mix(in oklab, var(--surface) 70%, transparent); }
 .ch-tip { position: absolute; bottom: calc(100% - 14px); left: 50%; z-index: 2; display: none; transform: translateX(-50%); padding: 7px 10px;
   border-radius: var(--r-sm); background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.4; white-space: nowrap; pointer-events: none;
@@ -485,7 +523,7 @@ body.admin { background: var(--surface); }
 .ch-bar__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-bar__track { height: 5px; border-radius: 3px; background: color-mix(in oklab, var(--ink) 7%, transparent); overflow: hidden; }
 .ch-bar__track i { display: block; height: 100%; border-radius: 3px; background: var(--ink); }
-.ch-bar__track i.is-accent { background: var(--p-accent); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ch-bar__track i.is-accent { background: var(--p-accent); }
 .ch-bar__n { text-align: right; font: 500 12.5px/1.25 var(--font-mono); }
 .ch-bar__n small { display: block; }
 .ch-bars li.is-zero { color: var(--muted); }
@@ -533,14 +571,21 @@ body.admin { background: var(--surface); }
   .ch-main { position: static; }
   .ch-side { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
 }
+/* the charts' buttons (chart-tabs.tsx): only on a phone, where one card shows at a time */
+.ch-block { display: grid; gap: var(--s-3); min-width: 0; }
+.ch-tabs { display: none; }
 @media (max-width: 639px) {
-  /* one card at a time, sideways, the next one peeking in */
-  .ch-row { display: flex; align-items: stretch; gap: var(--s-3); margin-inline: calc(var(--s-5) * -1); padding: 2px var(--s-5) var(--s-2); overflow-x: auto;
-    scroll-snap-type: x mandatory; scroll-padding-inline: var(--s-5); scrollbar-width: none; }
-  .ch-row::-webkit-scrollbar { display: none; }
-  .ch-main, .ch-side { display: contents; }   /* the cards themselves make the sideways row */
-  .ch-row .ch-card { flex: 0 0 86%; scroll-snap-align: start; padding: var(--s-4); }
-  .ch-cols, .ch-main .ch-cols { flex: 1 0 150px; height: auto; max-height: 260px; }
-  .ch-trend.is-half { display: none; }   /* on a phone every other dot is enough */
-  .ch-col:nth-child(odd) .ch-col__label { visibility: hidden; }   /* every other month's name, this one included: six fit a phone */
+  /* a row of named buttons over the cards, as the dashboard's period switch; the card chosen shows at its own height */
+  .ch-tabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
+  .ch-tabs button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 4px 6px; border: 0; border-radius: var(--r-sm); background: none;
+    color: var(--muted); font: 500 13px/1.15 var(--font-text); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color 120ms var(--ease), color 120ms var(--ease); }
+  .ch-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .ch-row { display: block; }
+  .ch-main, .ch-side { display: contents; }
+  .ch-row .ch-card { display: none; padding: var(--s-4); }
+  .ch-row[data-active="0"] [data-tab="0"], .ch-row[data-active="1"] [data-tab="1"],
+  .ch-row[data-active="2"] [data-tab="2"], .ch-row[data-active="3"] [data-tab="3"] { display: flex; }
+  .ch-cols, .ch-main .ch-cols { flex: none; height: 200px; max-height: none; }
+  .ch-cols:not(.ch-cols--sparse) .ch-col:nth-child(odd) .ch-col__label { visibility: hidden; }   /* every other month's name, this one included: six fit a phone */
 }

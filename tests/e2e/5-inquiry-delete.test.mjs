@@ -71,8 +71,10 @@ async function newInquiry(company, email, withFile, { productId, sample = false 
 /** The analytics funnel for the last 7 days. */
 async function funnel() {
   const html = (await get('/admin/analytics?days=7')).html;
-  const n = (label) => Number(html.match(new RegExp(`${label}: (\\d+)<`))?.[1] ?? NaN);
-  return { views: n('Product views'), adds: n('Added to an inquiry'), samples: n('Samples requested') };
+  // the figures at the top (a label, then its number), and the "From view to request" bars for the list additions
+  const n = (label) => Number(html.match(new RegExp(`<dt>${label}</dt><dd><strong>(\\d+)</strong>`))?.[1] ?? NaN);
+  const bar = (label) => Number(html.match(new RegExp(`${label}</span>[\\s\\S]*?class="ch-bar__n">(\\d+)`))?.[1] ?? NaN);
+  return { views: n('Product views'), adds: bar('Added to an inquiry'), samples: n('Sample requests') };
 }
 
 test('an admin deletes an inquiry only with the confirmation and a fresh authenticator code', async () => {

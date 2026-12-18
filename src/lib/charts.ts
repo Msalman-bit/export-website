@@ -68,7 +68,9 @@ export function guides(values: number[], from: number): Guides {
   const xs = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const ys = xs.map((x) => values[x]);
   const average = ys.reduce((a, b) => a + b, 0) / ys.length;
-  if (xs.length < 4) return { average, trend: [] };
+  // a trend needs four finished columns, and something in at least half of them: a few spikes in an empty period
+  // would bend the curve into a shape that says nothing
+  if (xs.length < 4 || ys.filter((y) => y > 0).length * 2 < ys.length) return { average, trend: [] };
   const at = parabola(xs, ys);
   const trend = Array.from({ length: (to - from) * 4 + 1 }, (_, k) => {
     const x = from + k / 4;
@@ -107,6 +109,19 @@ function solve(A: number[][], y: number[]): number[] {
 }
 
 /** An average for a legend: whole above 10, else one decimal without a trailing ".0": "12", "6.3", "0.5", "2". */
+/** The trend line cut into runs that go the same way: falling (drawn red) or rising and level (lime). Neighbouring runs
+    share the point where they meet, so the line stays whole. */
+export function trendRuns(trend: { x: number; y: number }[]): { down: boolean; points: { x: number; y: number }[] }[] {
+  const runs: { down: boolean; points: { x: number; y: number }[] }[] = [];
+  for (let k = 1; k < trend.length; k++) {
+    const down = trend[k].y < trend[k - 1].y;
+    const last = runs[runs.length - 1];
+    if (last && last.down === down) last.points.push(trend[k]);
+    else runs.push({ down, points: [trend[k - 1], trend[k]] });
+  }
+  return runs;
+}
+
 export const averageText = (n: number) => (n >= 10 ? String(Math.round(n)) : String(Math.round(n * 10) / 10));
 
 /** One part of a progress ring with round ends (charts.tsx, Ring): how to draw a stroke that looks as long as \`extent\`
