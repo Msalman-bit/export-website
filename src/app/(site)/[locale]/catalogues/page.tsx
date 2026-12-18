@@ -22,7 +22,7 @@ export default async function Catalogues({ params }: Props) {
         <p>The PDF catalogue is generated from the online catalogue at each download, so it always lists the current products and SKUs</p>
       </header>
       <div className="cards-3">
-        <div className="card">
+        <div className="card cat-full">
           <h2 className="t-card">Full catalogue</h2>
           <p>All categories in one PDF</p>
           <p><a className="btn btn--primary" href="/api/catalogue" download>Download the full catalogue</a></p>

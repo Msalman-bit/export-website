@@ -92,6 +92,7 @@ const drafts = {
   'Catalogues': ['Kataloge', 'Catalogues', 'Catálogos', 'Cataloghi', 'Catalogi'],
   'Footer': ['Fußzeile', 'Pied de page', 'Pie de página', 'Piè di pagina', 'Voettekst'],
   'Home': ['Startseite', 'Accueil', 'Inicio', 'Home', 'Home'],
+  'On this page': ['Auf dieser Seite', 'Sur cette page', 'En esta página', 'In questa pagina', 'Op deze pagina'],
   'Breadcrumb': ['Navigationspfad', 'Fil d’Ariane', 'Ruta de navegación', 'Percorso', 'Kruimelpad'],
   'Send us your product list': ['Senden Sie uns Ihre Produktliste', 'Envoyez-nous votre liste de produits', 'Envíenos su lista de productos', 'Inviateci la vostra lista di prodotti', 'Stuur ons uw productlijst'],
   'One form covers every product you need. You receive a reference number immediately.': ['Ein Formular für alle Produkte, die Sie brauchen. Sie erhalten sofort eine Referenznummer.', 'Un seul formulaire pour tous les produits dont vous avez besoin. Vous recevez immédiatement un numéro de référence.', 'Un solo formulario para todos los productos que necesita. Recibirá un número de referencia al instante.', 'Un solo modulo per tutti i prodotti che vi servono. Riceverete subito un numero di riferimento.', 'Eén formulier voor alle producten die u nodig heeft. U ontvangt direct een referentienummer.'],

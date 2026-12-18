@@ -1622,3 +1622,83 @@ form:not(.form) { --error: color-mix(in oklab, #d92d20 72%, var(--ink)); }
   html:not([data-motion="off"]) .cards-3 .card a.link[download] { background-position: 0 calc(100% + 2px), 0 calc(100% + 2px); }
   .cards-3 .card a.link[download]::after { margin-inline-start: var(--s-2); }
 }
+
+/* ---------- the desktop redesign (owner chose all eight proposals, 2026-12-18; the audit, the pictures and the tools are
+   in the side-session notes, desktop-redesign/). Everything here is from 1024px up: phones and tablets keep what they
+   had (measured unchanged at 390, 360 and 768). ---------- */
+@media (min-width: 1024px) {
+  /* 1. the footer takes its own height. The kit makes the close ("Send us your product list") a whole screen with its
+     words at its foot, so the white gap above it grew with the window: 215px at 1280x800, 311 at 1440x900, ~490 at
+     1920x1080. Now it is 215px on every window, and the footer without a close (the quotation form) ends on its
+     legal line */
+  footer.closing { min-height: 0; }
+
+  /* 6. the order terms' photo: as tall as the text beside it and never taller than the window (it filled the section's
+     screen: taller than a 620px window, and on a 1920x1080 screen 888px tall with a third of it cut away). The section
+     then ends on its content, so the usual gap follows it */
+  main > section#terms { min-height: 0; }
+  main > #terms > .wrap.terms-split { grid-template-rows: auto; align-content: start; }
+  main > #terms .side-photo--tall { max-height: calc(100svh - var(--nav) - var(--s-7)); }
+
+  /* 7. the quotation form's next steps stay beside the form while it is filled in (inquiry/page.tsx) */
+  .inq-aside { position: sticky; top: calc(var(--nav) + var(--s-6)); }
+
+  /* 8. insights: the article cards across the page's width, their titles a size up (insights/page.tsx) */
+  .article-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .article-cards > .card { padding: var(--s-6); gap: var(--s-3); min-height: 220px; align-content: start; }
+  .article-cards > .card h2 { font-size: var(--t-h3); line-height: 1.2; }
+
+  /* 4. the product catalogue three across: three full rows and bigger pictures (four across left the last category
+     alone on its row) */
+  .page > .wrap > .fam-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* 5. the PDF catalogues: the full catalogue a dark band across the top, its button in the lime every dark ground
+     gives (catalogues/page.tsx), the categories under it in full rows of three */
+  .cards-3 > .cat-full {
+    --bg: var(--p-inv-bg); --surface: var(--p-inv-surface); --ink: var(--p-inv-ink); --muted: var(--p-inv-muted);
+    --accent: var(--p-inv-accent); --accent-ink: var(--p-inv-accent-ink); --card: var(--p-inv-surface);
+    --action: var(--p-inv-action); --action-ink: var(--p-inv-action-ink); --line: color-mix(in oklab, var(--ink) 11%, transparent);
+    grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-7); row-gap: var(--s-2);
+    align-items: center; padding: var(--s-6) var(--s-7); background: var(--bg); color: var(--ink); border-color: transparent;
+  }
+  .cards-3 > .cat-full > h2 { font-size: var(--t-h3); color: var(--ink); }
+  .cards-3 > .cat-full > p:not(:last-child) { color: var(--muted); }
+  .cards-3 > .cat-full > p:last-child { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+
+  /* 3. a product: everything about it in the right column beside the photo (name, buttons, about, options,
+     specification) instead of a white block under the buttons. The photo, the column and the related products
+     become one grid with the page's trail (display: contents), so the page's markup and its phone order stay */
+  .page > .wrap:has(> .pdp) {
+    grid-template-columns: minmax(0, min((100% - var(--s-8)) * 7 / 12, max(320px, 100svh - var(--nav) - 140px))) minmax(0, 1fr);
+    column-gap: var(--s-8); row-gap: var(--s-7);
+  }
+  .page > .wrap:has(> .pdp) > * { grid-column: 1 / -1; }
+  .page > .wrap > .pdp, .page > .wrap > .pdp + .split-page { display: contents; }
+  /* the photo stays in view beside the column while it is read. Its column is 7/12 of the page (616px at 1280, 709
+     from 1440) or, on a short window, just narrow enough for the photo and its thumbnails to show whole (408 on a
+     1280x620 window, where the photo's foot was under the window's edge); the details take the rest */
+  .pdp > .gallery { grid-column: 1; grid-row: 2 / span 3; align-self: start; margin-top: var(--s-4); position: sticky; top: calc(var(--nav) + var(--s-4)); }
+  .pdp > .buy { grid-column: 2; grid-row: 2; position: static; margin-top: var(--s-4); }
+  .pdp + .split-page > section:first-child { grid-column: 2; grid-row: 3; }
+  .pdp + .split-page > section:last-child { grid-column: 2; grid-row: 4; }
+
+  /* 2. a text page without a photo (FAQ, privacy, terms, articles...): "On this page" (PageIndex.tsx) in the right
+     column, pinned while reading, the part being read marked in lime; the title runs across both columns */
+  main.page .has-toc { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--s-8); align-items: start; }
+  main.page .has-toc > .block { display: contents; }
+  main.page .has-toc > :not(.toc), main.page .has-toc > .block > * { grid-column: 1; }
+  main.page .has-toc > .page-head, main.page .has-toc > .block > .page-head { grid-column: 1 / -1; }
+  main.page .has-toc h2[id] { scroll-margin-top: calc(var(--nav) + var(--s-6)); }
+  .toc {
+    grid-column: 2; grid-row: 2; align-self: start; position: sticky; top: calc(var(--nav) + var(--s-7));
+    display: grid; gap: var(--s-3); padding-left: var(--s-6); border-left: 1px solid var(--line);
+    max-height: calc(100svh - var(--nav) - var(--s-9)); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .toc__title { font-size: var(--t-label); font-weight: 500; line-height: 1.4; color: var(--muted); }
+  .toc ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .toc a { display: block; position: relative; padding: 6px 0; font-size: 15px; line-height: 1.4; color: var(--muted); transition: color var(--dur) var(--ease); }
+  .toc a:hover, .toc a[aria-current] { color: var(--ink); }
+  .toc a[aria-current]::before { content: ""; position: absolute; left: calc(-1 * var(--s-6) - 2px); top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--p-accent); }
+}
+@media (width < 1024px) { .toc { display: none; } }
+@media (prefers-reduced-motion: reduce) { .toc a { transition: none; } }

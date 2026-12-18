@@ -20,7 +20,7 @@ export default async function Insights({ params }: Props) {
         <h1>Insights for buyers</h1>
         <p>Practical guides on football constructions and private-label briefs, written for clubs, distributors and brands</p>
       </header>
-      <div className="cards-3" lang={locale === 'en' ? undefined : 'en'}>
+      <div className="cards-3 article-cards" lang={locale === 'en' ? undefined : 'en'}>
         {articles.map((a) => (
           <a key={a.id} className="card" href={`/${locale}/insights/${a.slug}`}>
             <p className="t-label muted">{longDate(a.publishedAt)}</p>

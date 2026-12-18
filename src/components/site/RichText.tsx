@@ -29,10 +29,36 @@ function inline(text: string, locale: string, key: string): React.ReactNode[] {
   return out;
 }
 
-export function RichText({ body, locale, headingLevel = 2, tx }: { body: string; locale: string; headingLevel?: 2 | 3; tx?: Tx }) {
+/* ids a heading never takes: the page's own anchors (main#top, the footer's #contact) */
+const TAKEN = new Set(['top', 'contact', 'main']);
+/** The page's "## " headings as RichText shows them (translated where it translates), with the ids it gives them
+    with anchors: the words in lower case without accents, joined by hyphens, numbered when two are the same. The
+    "On this page" list (PageIndex.tsx) links to them. */
+export function pageHeadings(body: string, tx?: Tx): { id: string; text: string; lang?: string }[] {
+  const seen = new Map<string, number>();
+  const out: { id: string; text: string; lang?: string }[] = [];
+  for (const source of body.replace(/\r/g, '').split(/\n{2,}/)) {
+    const block = tx ? tx(source) : source;
+    for (const line of block.split('\n')) {
+      if (!line.trim() || !line.startsWith('## ')) continue;
+      const text = line.slice(3);
+      let base = text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64).replace(/-+$/, '') || 'part';
+      if (TAKEN.has(base)) base += '-part';
+      const n = (seen.get(base) ?? 0) + 1;
+      seen.set(base, n);
+      out.push({ id: n === 1 ? base : `${base}-${n}`, text, lang: tx?.lang(source) });
+    }
+  }
+  return out;
+}
+
+export function RichText({ body, locale, headingLevel = 2, tx, anchors = false }: { body: string; locale: string; headingLevel?: 2 | 3; tx?: Tx; anchors?: boolean }) {
   const blocks = body.replace(/\r/g, '').split(/\n{2,}/);
   const H = headingLevel === 2 ? 'h2' : 'h3';
   const out: React.ReactNode[] = [];
+  // with anchors, each heading takes the id pageHeadings gives it, in the same order
+  const ids = anchors ? pageHeadings(body, tx).map((h) => h.id) : null;
+  let nextId = 0;
   blocks.forEach((source, bi) => {
     const block = tx ? tx(source) : source;
     const lang = tx?.lang(source);
@@ -52,7 +78,7 @@ export function RichText({ body, locale, headingLevel = 2, tx }: { body: string;
     };
     for (const line of lines) {
       const cta = line.match(/^\[\[cta:([^|\]]+)\|([^\]]+)\]\]$/);
-      if (line.startsWith('## ')) { flush(); out.push(<H key={`h${bi}-${out.length}`} lang={lang}>{line.slice(3)}</H>); }
+      if (line.startsWith('## ')) { flush(); out.push(<H key={`h${bi}-${out.length}`} id={ids ? ids[nextId++] : undefined} lang={lang}>{line.slice(3)}</H>); }
       else if (cta) {
         flush();
         const url = safeHref(cta[2].trim(), locale);

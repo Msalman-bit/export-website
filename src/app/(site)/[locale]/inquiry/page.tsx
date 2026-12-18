@@ -40,7 +40,7 @@ export default async function InquiryPage({ params, searchParams }: Props) {
           <InquiryForm locale={locale} mode={type === 'sample' ? 'sample' : 'quote'} pickSaved={type !== 'sample' && type !== 'quote'} currencies={settings.currencies.enabled} user={prefill} turnstileKey={turnstile || undefined}
             text={formText(t, tx)} countries={locale === 'en' ? undefined : formCountries(tx)} />
         </div>
-        <aside className="block">
+        <aside className="block inq-aside">
           <div className="form-section">
             <h2>{tx('Next steps')}</h2>
             <ol className="timeline">

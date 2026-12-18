@@ -39,7 +39,7 @@ export default async function Products({ params }: Props) {
       <div className="fam-grid">
         {families.map((f) => (
           <a key={f.slug} className="card tile" href={`/${locale}/products/${f.slug}`}>
-            <div className="tile__media"><Img url={f.image?.url} alt={tx.has(f.image?.alt) ? tx(f.image?.alt ?? f.name) : tx(f.name)} sizes="(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 302px" prefer={640} /></div>
+            <div className="tile__media"><Img url={f.image?.url} alt={tx.has(f.image?.alt) ? tx(f.image?.alt ?? f.name) : tx(f.name)} sizes="(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 410px" prefer={640} /></div>
             <div className="tile__head"><h2 className="t-card" lang={tx.lang(shortName(f))}>{tx(shortName(f))}</h2></div>
             <p lang={tx.lang(f.summary)}>{shortLine(tx(f.summary))}</p>
             <p className="sku">{f.subs.length === 1 ? tx('1 product type') : tx('{n} product types', { n: f.subs.length })}</p>
