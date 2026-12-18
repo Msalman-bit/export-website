@@ -8,8 +8,9 @@ import { clientTx } from '@/lib/i18n/fill';
    carries the number of products on this browser's inquiry list (lib/basket.ts), kept current as products are added or
    removed, here or in another tab. Over a dark part of the page (the homepage film, the quality band) it turns white, and
    back to black once the page under it is light, in one soft fade (owner, 2026-12-18). The menu stays at the top. The bar
-   steps aside while the menu sheet is open or a field has the keyboard, and the layout leaves it out on the studio, which
-   has its own bar. Styles: the `pbar` blocks in public/site/site.css. */
+   steps aside while the menu sheet is open or a field has the keyboard. It is on every page, the studio too (owner,
+   2026-12-18), where the pinned ball is a little shorter to leave the tools their room. Styles: the `pbar` blocks in
+   public/site/site.css. */
 
 type Place = 'home' | 'products' | 'studio' | 'search' | 'inquiry';
 

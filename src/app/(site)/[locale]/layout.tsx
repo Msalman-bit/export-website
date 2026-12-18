@@ -85,11 +85,9 @@ export default async function SiteLayout({ children, params }: { children: React
       <body>
         <Header locale={locale} t={t} tx={tx} families={families} pages={pages} path={path} />
         {children}
-        {/* the phone's bar at the foot of the screen; the studio has its own */}
-        {here === 'studio' ? null : (
-          <PhoneBar locale={locale} here={here} labels={{ products: t['nav.products'], search: t['search.short'] }}
-            text={tx.pick(['Home', 'Studio', 'Quotation', 'Main pages', 'Products on your list: {n}'])} />
-        )}
+        {/* the phone's bar at the foot of the screen, on every page */}
+        <PhoneBar locale={locale} here={here} labels={{ products: t['nav.products'], search: t['search.short'] }}
+          text={tx.pick(['Home', 'Studio', 'Quotation', 'Main pages', 'Products on your list: {n}'])} />
         <SiteMotion />
         {ga ? <ConsentBanner locale={locale} decided={!!consent} /> : null}
         {ga && consent === 'analytics' && !accountPage ? (

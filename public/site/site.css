@@ -954,12 +954,13 @@ html[data-motion="off"] :is(.export__zoom, .export__chip, .export__chip.is-on) {
   footer .closing__cta.close--type > .btn--xl:not(.btn--wide) { align-self: flex-end; }
 }
 .quality__photo > picture { display: block; width: 100%; height: 100%; }
-/* a phone: the range is two whole screens (nothing of the next section shows in its second), its picture
-   taking what the list leaves */
+/* a phone: the range takes its own content's height (the heading, a 16:9 picture, the list; more than a screen
+   already), the picture a fixed 16:9 strip over the list. It was two whole screens with the picture taking what the
+   list left, which made it some 600px tall, most of a phone's screen (owner, 2026-12-18: "took the whole space") */
 @media (max-width: 639px) {
-  main > #range { --hm: 2; }
-  main > section#range > .wrap > .range-index.fill { flex: 1 1 auto; display: flex; flex-direction: column; }
-  main > #range .range-index__pics { flex: 1 1 auto; aspect-ratio: auto; min-height: 256px; }
+  main > #range { --hm: 1; }
+  main > section#range > .wrap > .range-index.fill { flex: 0 0 auto; display: flex; flex-direction: column; }
+  main > #range .range-index__pics { flex: none; aspect-ratio: 16 / 9; min-height: 0; }
 }
 /* ---------- inner pages: a short entrance on load (the homepage hero has the kit's own). 'content'
    pages: the heading rises 8px in 320ms, 40ms apart; both kinds: the main photo settles from 1.02 in
@@ -1442,8 +1443,8 @@ html:not([data-motion="off"]) .nav__menu .menu-card--feature .t-card::after { tr
 /* ---------- the phone's bar (PhoneBar.tsx; owner, 2026-12-18, as the admin's): a black pill floating at the foot of the
    screen with Home, Products, Studio, Search and Quotation (the inquiry list's count on its corner), the page you are on in
    lime. The top bar keeps the logo and the menu; the squeezed two-line quotation button leaves it. The bar slides away
-   while the menu sheet is open or a field has the keyboard, and every page keeps room under its end for it. The studio
-   has its own bar and none of this. From 640px nothing here shows ---------- */
+   while the menu sheet is open or a field has the keyboard, and every page keeps room under its end for it. It is on
+   every page, the studio too, where the pinned ball is shorter (below). From 640px nothing here shows ---------- */
 .pbar { display: none; }
 @media (max-width: 639px) {
   .pbar { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: grid;
@@ -1468,6 +1469,10 @@ html:not([data-motion="off"]) .nav__menu .menu-card--feature .t-card::after { tr
   html:has(body > .pbar) { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   /* the top bar: the logo and the menu */
   body:has(> .pbar) .nav:not(.is-open) .nav__actions .btn--primary { display: none; }
+  /* the studio: the pinned ball 34% of the screen's height instead of 42%, so with the bar at the foot the paint tools
+     and colours under the step tabs keep about the room they had (the tabs stay pinned right under the ball) */
+  body:has(> .pbar) .studio__canvas { height: min(34svh, 560px); }
+  body:has(> .pbar) .studio__steps { top: calc(var(--nav) + min(34svh, 560px) + var(--s-2) + var(--s-3)); }
   /* the homepage film's words and buttons stand clear of the bar */
   body:has(> .pbar) .hero--film .hero__over { padding-bottom: calc(var(--s-6) + 76px + env(safe-area-inset-bottom, 0px)); }
   /* out of the way while the menu sheet is open or a field has the keyboard */
@@ -1584,3 +1589,36 @@ html[data-motion="off"] .pbar[data-swap] :is(.pbar__name, svg) { animation: none
 /* a field marked as wrong keeps an outline: the kit draws it in --error, which it sets only on its own .form, so on the
    quotation and contact forms (no .form) the border fell away and the empty field vanished into its box (all widths) */
 form:not(.form) { --error: color-mix(in oklab, #d92d20 72%, var(--ink)); }
+
+/* ---------- the visual audit on phones (owner chose all five, 2026-12-18): photos and sections that took what a
+   screen left now keep their own shape and end on their content; less empty space; one-row trail on product pages ---------- */
+@media (max-width: 639px) {
+  /* 1. the home page's photos: the quality seam and the FAQ valve square, the customise balls 4:3 (they filled what
+     their section's screen left: 490, 428 and 328px on a 390 phone). The pricing photo stays 4:5 (its swatches) */
+  main > section#quality, main > section#customise { min-height: 0; }
+  main > section#quality .quality__photo { flex: none; height: auto; aspect-ratio: 1 / 1; min-height: 0; }
+  main > section#customise .develop { flex: none; aspect-ratio: 4 / 3; min-height: 0; }
+  main > section#faq .side-photo--faq { aspect-ratio: 1 / 1; }
+  /* 2. the export map's section ends on its content (it was a whole screen, leaving ~300px empty above the FAQ) */
+  main > section#markets { min-height: 0; }
+  /* 3. a product page: the trail on one row (the current page, the title right under it, is left out of a four-step
+     trail) and the photos close to the product's name (the desktop's 64px gap left an ~85px empty band) */
+  .crumbs > li:last-child:nth-child(n+4) { display: none; }
+  /* a long category name (German, French) would still push the trail to two rows: the category gives way, ending in … */
+  .crumbs:has(> li:nth-child(4)) { flex-wrap: nowrap; min-width: 0; }
+  /* (the trail's own width must not widen the page's column: without this the whole page ran past the screen) */
+  nav:has(> .crumbs > li:nth-child(4)) { min-width: 0; }
+  .crumbs:has(> li:nth-child(4)) > li { flex-shrink: 0; }
+  .crumbs:has(> li:nth-child(4)) > li:nth-child(3) { flex-shrink: 1; min-width: 0; }
+  .crumbs:has(> li:nth-child(4)) > li:nth-child(3) > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pdp { gap: var(--s-5); }
+  /* 4. an inner page (the studio too) ends 48px over its footer instead of 96: 144px between them, as between the home
+     page's sections */
+  main.page { padding-bottom: var(--s-6); }
+  /* 5. the catalogues' download links run as words, so a link that breaks keeps its arrow after its last word (as a
+     box the arrow stood alone at the box's right edge); the padding keeps a 44px tap height, the hairline stays
+     2px under the words */
+  .cards-3 .card a.link[download] { display: inline; padding-block: 14px; line-height: 24px; background-origin: content-box; }
+  html:not([data-motion="off"]) .cards-3 .card a.link[download] { background-position: 0 calc(100% + 2px), 0 calc(100% + 2px); }
+  .cards-3 .card a.link[download]::after { margin-inline-start: var(--s-2); }
+}
