@@ -1,5 +1,7 @@
 import { getDb } from '../db/client';
 import * as s from '../db/schema';
+import { companyName } from '../data';
+import { DEFAULT_COMPANY, withName } from '../brand';
 
 /* Transactional email through Resend's HTTP API (no SDK). Without RESEND_API_KEY the message is kept in
    the outbox table (Admin > Outbox) with status "logged", so every flow can be tested without sending. */
@@ -22,10 +24,20 @@ export function keptCopy(mail: Mail, sending: boolean): { html: string; text: st
   return { html: hide(mail.html, mail.secret, escHtml(mail.secret)), text: hide(mail.text, mail.secret) };
 }
 
-export async function sendEmail(mail: Mail): Promise<{ status: 'sent' | 'logged' | 'failed'; id?: string }> {
+/** The templates name the company by its default name (lib/brand.ts): the name from Admin > Settings takes its place
+    in the subject, the html (escaped) and the plain text. */
+export function namedMail(mail: Mail, name: string): Mail {
+  if (name === DEFAULT_COMPANY) return mail;
+  return { ...mail, subject: withName(mail.subject, name), html: mail.html.split(escHtml(DEFAULT_COMPANY)).join(escHtml(name)), text: withName(mail.text, name) };
+}
+
+export async function sendEmail(original: Mail): Promise<{ status: 'sent' | 'logged' | 'failed'; id?: string }> {
   const db = await getDb();
+  const name = await companyName();
+  const mail = namedMail(original, name);
   const key = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim() || 'Monolith Sports <quotes@monolithsports.example>';
+  // the sender's name follows Settings unless EMAIL_FROM gives a whole "Name <address>"
+  const from = process.env.EMAIL_FROM?.trim() || `${name.replace(/[<>"\r\n]/g, '')} <quotes@monolithsports.example>`;
   let status: 'sent' | 'logged' | 'failed' = 'logged';
   let providerId = '', error = '';
   if (key) {

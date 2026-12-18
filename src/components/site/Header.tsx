@@ -8,6 +8,7 @@ import { HeaderSearch } from './HeaderSearch';
 import { QuoteIcon } from './QuoteIcon';
 import { CATALOGUE } from '@/lib/catalogue-data';
 import { pic } from '@/lib/media';
+import { withName } from '@/lib/brand';
 
 // a family added in the admin has no short name of its own: "Basketball equipment" reads "Basketball", like the others
 export const shortName = (f: { slug: string; name: string }) => CATALOGUE.find((c) => c.slug === f.slug)?.short ?? (f.name.replace(/\s+equipment$/i, '') || f.name);
@@ -31,8 +32,10 @@ const Chev = () => (
 
 type Link = { label: string; line: string; path: string; slug?: string };
 
-export function Header({ locale, t, tx, families, pages, path }: {
+export function Header({ locale, t, tx, families, pages, path, ourName }: {
   locale: Locale; t: Dict; tx: Tx; families: Family[]; pages: ReadonlySet<string>; path: string;
+  /** the company's name, from Admin > Settings (companyName) */
+  ourName: string;
 }) {
   const L = (p: string) => href(locale, p);
   // the links on the site's pages, in the page's language
@@ -101,7 +104,7 @@ export function Header({ locale, t, tx, families, pages, path }: {
   const tile = (p: { path: string; url: string; alt: string; title: string; line: string }) => (
     <a className="menu-card menu-card--feature span-6 start-7" href={L(p.path)} {...here(p.path)}>
       <div className="panel"><Img className="frame__img" url={p.url} alt={tx(p.alt)} defer sizes="600px" prefer={960} /></div>
-      <span className="t-card">{tx(p.title)}</span>
+      <span className="t-card">{withName(tx(p.title), ourName)}</span>
       <span className="t-small muted">{tx(p.line)}</span>
     </a>
   );
@@ -117,7 +120,7 @@ export function Header({ locale, t, tx, families, pages, path }: {
     <header className="nav">
       <div className="wrap nav__bar">
         <a className="skip-link" href="#top">{t.skip}</a>
-        <a className="nav__logo" href={L('/')}><span className="mark" data-mark="dots" aria-hidden="true" />Monolith Sports</a>
+        <a className="nav__logo" href={L('/')}><span className="mark" data-mark="dots" aria-hidden="true" />{ourName}</a>
         <nav className="nav__links" aria-label={t['nav.main']}>
           <div className="nav__item">
             <a className="nav__link" href={L('/products')} {...current('products')}>{t['nav.products']} <Chev /></a>

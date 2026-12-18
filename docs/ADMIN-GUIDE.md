@@ -149,7 +149,11 @@ everyone (the Catalogues page).
   reset two-factor (for a lost or replaced phone: it also removes the person's passkeys). The Two-factor column shows
   how many passkeys each person has. Roles: Administrator (all), Sales manager, Content editor, Production manager.
   Each person manages their own passkeys under **Your account**.
-- **Settings:** company email, currencies, quotation defaults, languages, analytics.
+- **Settings:** the company name, company email, currencies, quotation defaults, languages, analytics. The company
+  name has its own box: only an administrator can change it, and only with a fresh code from the authenticator app
+  or a passkey (as for deletions). The new name shows at once in the header and footer, page titles, emails, PDFs
+  and this admin, in every language. Page text under Content, the logo files and the picture shown when a link is
+  shared keep the old name until you change them; authenticator apps and passkeys already set up keep their label.
 - **Audit log:** who did what and when (including every deleted quotation and inquiry, and refused deletion codes;
   passkeys added (`passkey.add`), removed (`passkey.remove`), used to sign in (`staff.login_passkey`) or refused).
-  A deletion's entry says how it was confirmed: `verified: authenticator code` or `verified: passkey (its name)`.
+  A deletion's or a company rename's (`settings.rename`) entry says how it was confirmed: `verified: authenticator code` or `verified: passkey (its name)`.

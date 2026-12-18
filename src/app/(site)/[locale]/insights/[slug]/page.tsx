@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 import { localeFrom, getText } from '@/lib/i18n/server';
-import { getArticle } from '@/lib/data';
+import { companyName, getArticle } from '@/lib/data';
 import { pageMeta, jsonLd, siteUrl } from '@/lib/seo';
+import { withName } from '@/lib/brand';
 import { PageShell } from '@/components/site/PageShell';
 import { RichText, pageHeadings } from '@/components/site/RichText';
 import { PageIndex } from '@/components/site/PageIndex';
@@ -27,10 +28,11 @@ export default async function Article({ params }: Props) {
   const tx = await getText(locale);
   const heads = pageHeadings(a.body);
   const index = heads.length >= 3;
+  const company = await companyName();
   const ld = {
     '@context': 'https://schema.org', '@type': 'Article', headline: a.title, description: a.summary,
     datePublished: a.publishedAt?.toISOString(), dateModified: a.updatedAt.toISOString(),
-    author: { '@type': 'Organization', name: a.author || 'Monolith Sports' }, publisher: { '@type': 'Organization', name: 'Monolith Sports' },
+    author: { '@type': 'Organization', name: withName(a.author || company, company) }, publisher: { '@type': 'Organization', name: company },
     mainEntityOfPage: `${siteUrl()}/${locale}/insights/${slug}`,
   };
   return (
@@ -39,7 +41,7 @@ export default async function Article({ params }: Props) {
         <header className="page-head">
           <h1>{a.title}</h1>
           <p>{shortLine(a.summary)}</p>
-          <p className="t-small muted">{[a.author, longDate(a.publishedAt)].filter(Boolean).join(', ')}</p>
+          <p className="t-small muted">{/* an article by the company (its default name as author) names it as Settings does now */}{[withName(a.author, company), longDate(a.publishedAt)].filter(Boolean).join(', ')}</p>
         </header>
         <RichText body={a.body} locale={locale} anchors={index} />
         {index ? <PageIndex label={tx('On this page')} lang={locale === 'en' ? undefined : locale} items={heads} /> : null}

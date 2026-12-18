@@ -3,7 +3,7 @@ import { KIT_VERSION } from '@/lib/kit-version';
 import { headers, cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { localeFrom, getDict, getText } from '@/lib/i18n/server';
-import { getFamilies, getPublishedPageSlugs, getSettings } from '@/lib/data';
+import { companyName, getFamilies, getPublishedPageSlugs, getSettings } from '@/lib/data';
 import { Header } from '@/components/site/Header';
 import { ConsentBanner } from '@/components/site/ConsentBanner';
 import { SiteMotion } from '@/components/site/SiteMotion';
@@ -45,7 +45,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const path = h.get('x-pathname') ?? `/${locale}`;
   const isHome = path === `/${locale}` || path === `/${locale}/`;
   const here = path.split('/')[2] ?? '';
-  const [t, tx, families, pages] = await Promise.all([getDict(locale), getText(locale), getFamilies(), getPublishedPageSlugs()]);
+  const [t, tx, families, pages, company] = await Promise.all([getDict(locale), getText(locale), getFamilies(), getPublishedPageSlugs(), companyName()]);
   const consent = (await cookies()).get('ms_consent')?.value;
   const ga = settings.analytics.ga4?.trim();
   // never on account pages: their addresses can carry a one-time link (a password reset, an email confirmation), which
@@ -82,7 +82,7 @@ export default async function SiteLayout({ children, params }: { children: React
         ) : null}
       </head>
       <body>
-        <Header locale={locale} t={t} tx={tx} families={families} pages={pages} path={path} />
+        <Header locale={locale} t={t} tx={tx} families={families} pages={pages} path={path} ourName={company} />
         {children}
         {/* the phone's bar at the foot of the screen, on every page */}
         <PhoneBar locale={locale} here={here} labels={{ products: t['nav.products'], search: t['search.short'] }}

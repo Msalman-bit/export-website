@@ -1,4 +1,5 @@
 import { asc, eq, sql } from 'drizzle-orm';
+import { companyName } from '@/lib/data';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
 import { requireStaff } from '@/lib/auth/session';
@@ -10,6 +11,7 @@ type Cat = typeof s.categories.$inferSelect;
 const IMAGE_TYPES = 'image/png,image/jpeg,image/webp';
 
 export default async function Categories({ searchParams }: { searchParams: SP }) {
+  const company = await companyName();
   await requireStaff('catalogue.write');
   const sp = await searchParams;
   const db = await getDb();
@@ -28,7 +30,7 @@ export default async function Categories({ searchParams }: { searchParams: SP })
     <>
       <div className="admin-head"><h1>Categories</h1><a className="btn btn--secondary" href="#new-family">Add a family</a></div>
       {at ? null : <Flash sp={sp} />}
-      <p className="t-small">Publish only the product families and types Monolith Sports genuinely supplies. An unpublished family disappears from the menus, the catalogue, the home page and the sitemap.</p>
+      <p className="t-small">Publish only the product families and types {company} genuinely supplies. An unpublished family disappears from the menus, the catalogue, the home page and the sitemap.</p>
       {families.map((f) => {
         const types = cats.filter((c) => c.parentId === f.id);
         const picture = pic(f.image?.url, 400);

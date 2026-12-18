@@ -1,7 +1,8 @@
 import { siteUrl } from '../seo';
 
 /* Email templates in the brand's language: obsidian header, white body, one lime rule, Archivo with
-   safe fallbacks, tables for old clients. Every template returns html and a plain-text twin. */
+   safe fallbacks, tables for old clients. Every template returns html and a plain-text twin. They name the company by
+   its default name; sendEmail puts the name from Admin > Settings in its place (namedMail, lib/brand.ts). */
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 

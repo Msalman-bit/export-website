@@ -1,21 +1,44 @@
 import { requireStaff } from '@/lib/auth/session';
+import { hasPasskeyHere } from '@/lib/auth/passkey-request';
 import { readSettings } from '@/lib/data';
+import { COMPANY_NAME_MAX, DEFAULT_COMPANY, cleanCompanyName } from '@/lib/brand';
 import { LOCALES, LOCALE_NAMES } from '@/lib/i18n/config';
 import { Flash, type SP } from '../ui';
-import { saveSettings } from '../actions';
+import { PasskeyConfirm } from '../forms';
+import { renameCompany, saveSettings } from '../actions';
 
 export default async function Settings({ searchParams }: { searchParams: SP }) {
-  await requireStaff('settings.write');
+  const u = await requireStaff('settings.write');
   const sp = await searchParams;
   const st = await readSettings();
+  const name = cleanCompanyName(st.company?.name) || DEFAULT_COMPANY;
+  const passkey = await hasPasskeyHere(u.id);
   return (
     <>
       <div className="admin-head"><h1>Settings</h1></div>
       <Flash sp={sp} />
-      <form action={saveSettings} className="block">
-        <section className="panel-box"><h2>Company</h2>
+      {/* the name has its own form: it changes only with a fresh authenticator code or a passkey (renameCompany) */}
+      <section className="panel-box" aria-labelledby="company-name-h"><h2 id="company-name-h">Company name</h2>
+        <p className="t-small">
+          The name the website shows in its header and footer, page titles and search results, emails, PDFs (quotations,
+          invoices, datasheets, the catalogue) and this admin, in every language. Page text under Content, the logo
+          files and the picture shown when a link is shared keep the name they have: change those separately.
+          Authenticator apps and passkeys already set up keep the label they were given.
+        </p>
+        <form action={renameCompany} className="block">
           <div className="form-grid">
-            <div className="field"><label htmlFor="name">Company name</label><input id="name" name="name" defaultValue={st.company.name} /></div>
+            <div className="field"><label htmlFor="name">Company name</label>
+              <input id="name" name="name" defaultValue={name} maxLength={COMPANY_NAME_MAX} required autoComplete="organization" /></div>
+            <div className="field"><label htmlFor="rename-code">Code from your authenticator app</label>
+              <input id="rename-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required /></div>
+          </div>
+          <div className="btn-row"><button className="btn btn--primary" type="submit">Change the name</button></div>
+          {passkey ? <PasskeyConfirm label="Change with a passkey" quiet /> : null}
+        </form>
+      </section>
+      <form action={saveSettings} className="block">
+        <section className="panel-box"><h2>Contact</h2>
+          <div className="form-grid">
             <div className="field"><label htmlFor="salesEmail">Sales email (shown as “Email us”)</label><input id="salesEmail" name="salesEmail" type="email" defaultValue={st.company.salesEmail} /></div>
             <div className="field field--full"><label htmlFor="replyNote">Reply-time promise (leave empty unless you can keep it)</label><input id="replyNote" name="replyNote" defaultValue={st.company.replyNote} /></div>
           </div>

@@ -1,4 +1,5 @@
 import { desc } from 'drizzle-orm';
+import { companyName } from '@/lib/data';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
 import { requireStaff } from '@/lib/auth/session';
@@ -8,6 +9,7 @@ import { saveTestimonial, saveCertificate, deleteProof } from '../actions';
 /* Testimonials and certificates: nothing is shown on the site unless it is real, verified and (for a
    testimonial) the person agreed to be quoted; a certificate needs its document. */
 export default async function Proof({ searchParams }: { searchParams: SP }) {
+  const company = await companyName();
   await requireStaff('testimonials.write');
   const sp = await searchParams;
   const db = await getDb();
@@ -24,7 +26,7 @@ export default async function Proof({ searchParams }: { searchParams: SP }) {
             <div className="field"><label htmlFor="role">Role</label><input id="role" name="role" /></div>
             <div className="field"><label htmlFor="company">Company</label><input id="company" name="company" /></div>
             <label className="chk"><input type="checkbox" name="consent" /> The person agreed in writing to be quoted</label>
-            <label className="chk"><input type="checkbox" name="verified" /> I checked that this is a real customer of Monolith Sports</label>
+            <label className="chk"><input type="checkbox" name="verified" /> I checked that this is a real customer of {company}</label>
             <label className="chk"><input type="checkbox" name="published" /> Publish</label>
             <button className="btn btn--primary" type="submit">Save</button>
           </form>

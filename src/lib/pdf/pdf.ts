@@ -3,6 +3,7 @@ import {
   type PDFFont, type PDFPage, type PDFImage, type RGB,
 } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
+import { DEFAULT_COMPANY } from '../brand';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -50,17 +51,19 @@ export function day(v: string | Date | null | undefined): string {
 type TextOpts = { size?: number; bold?: boolean; display?: boolean; color?: RGB; width?: number; lh?: number; max?: number; right?: boolean };
 export type Fact = { label: string; value: string; strong?: boolean };
 export type Col = { head: string; width: number; right?: boolean };
-type DocOpts = { kind: string; ref?: string; contact?: string; watermark?: boolean };
+/** company: the name from Admin > Settings (companyName); the default name when left out */
+type DocOpts = { kind: string; ref?: string; contact?: string; company?: string; watermark?: boolean };
 
 export class Doc {
   pdf!: PDFDocument; page!: PDFPage; font!: PDFFont; bold!: PDFFont; display!: PDFFont;
   y = 0; o!: DocOpts; covers = new Set<number>();
+  get company(): string { return this.o.company?.trim() || DEFAULT_COMPANY; }
 
   static async create(title: string, o: DocOpts) {
     const d = new Doc();
     d.o = o;
     d.pdf = await PDFDocument.create();
-    d.pdf.setTitle(safe(title)); d.pdf.setAuthor('Monolith Sports'); d.pdf.setCreator('Monolith Sports website');
+    d.pdf.setTitle(safe(title)); d.pdf.setAuthor(safe(d.company)); d.pdf.setCreator(safe(`${d.company} website`));
     const files = await fontFiles();
     if (files) {
       try {
@@ -104,7 +107,7 @@ export class Doc {
 
   private brand(color: RGB) {
     this.mark(M, A4.h - 38, 15, color);
-    this.page.drawText('Monolith Sports', { x: M + 22, y: A4.h - 50, size: 11.5, font: this.bold, color });
+    this.page.drawText(safe(this.company), { x: M + 22, y: A4.h - 50, size: 11.5, font: this.bold, color });
   }
 
   /** Draws the dots mark with its top left corner at (x, yTop). */
@@ -317,7 +320,7 @@ export class Doc {
   /** Footers go on last, once the page count is known. */
   async save() {
     const pages = this.pdf.getPages();
-    const left = safe(['Monolith Sports', this.o.contact?.trim()].filter(Boolean).join('  ·  '));
+    const left = safe([this.company, this.o.contact?.trim()].filter(Boolean).join('  ·  '));
     pages.forEach((p, i) => {
       if (this.covers.has(i)) return;
       p.drawLine({ start: { x: M, y: 44 }, end: { x: A4.w - M, y: 44 }, thickness: 0.6, color: LINE });

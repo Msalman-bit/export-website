@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { companyName } from '@/lib/data';
 import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
@@ -8,6 +9,7 @@ import { Flash, Status, day, fmt, money, type SP } from '../../ui';
 import { saveCompanyNotes, sendStaffMessage } from '../../actions';
 
 export default async function Customer({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  const company = await companyName();
   await requireStaff('customers.read');
   const { id } = await params;
   const sp = await searchParams;
@@ -52,7 +54,7 @@ export default async function Customer({ params, searchParams }: { params: Promi
           <section className="panel-box"><h2>Messages</h2>
             <form action={sendStaffMessage} className="block"><input type="hidden" name="companyId" value={c.id} /><input type="hidden" name="return" value={`/admin/customers/${c.id}`} />
               <div className="field"><label htmlFor="body">Message to the customer</label><textarea id="body" name="body" /></div><button className="btn btn--secondary" type="submit">Send</button></form>
-            {msgs.map((m) => <div key={m.id} className={`msg${m.fromStaff ? ' msg--staff' : ''}`}><p className="msg__meta">{m.fromStaff ? 'Monolith' : 'Customer'} · {fmt(m.createdAt)}</p><p style={{ whiteSpace: 'pre-wrap' }}>{m.body}</p></div>)}
+            {msgs.map((m) => <div key={m.id} className={`msg${m.fromStaff ? ' msg--staff' : ''}`}><p className="msg__meta">{m.fromStaff ? company : 'Customer'} · {fmt(m.createdAt)}</p><p style={{ whiteSpace: 'pre-wrap' }}>{m.body}</p></div>)}
           </section>
         </div>
       </div>

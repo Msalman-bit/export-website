@@ -1,5 +1,6 @@
 'use server';
 
+import { companyName } from '@/lib/data';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { and, asc, count, eq } from 'drizzle-orm';
@@ -103,7 +104,7 @@ export async function passkeyAddStart(input: { name?: unknown; code?: unknown })
 
   const mine = await db.select({ id: s.passkeys.id, transports: s.passkeys.transports }).from(s.passkeys)
     .where(and(eq(s.passkeys.userId, u.id), eq(s.passkeys.rpId, rp.rpId)));
-  const options = await registrationOptions(rp, { id: u.id, email: u.email, name: u.name }, mine);
+  const options = await registrationOptions(rp, { id: u.id, email: u.email, name: u.name }, mine, `${await companyName()} admin`);
   await startCeremony({ purpose: 'register', userId: u.id, challenge: options.challenge, rp, data: { name } });
   return { options };
 }

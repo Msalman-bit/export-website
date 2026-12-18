@@ -5,6 +5,7 @@ import { CATALOGUE } from '../catalogue-data';
 import { PAGES, ARTICLES } from '../content/pages-data';
 import { MARKETS } from '../content/markets';
 import { hashPassword, passwordProblem } from '../auth/password';
+import { DEFAULT_COMPANY } from '../brand';
 import manifest from '../../../media/manifest.json';
 
 const prompts: Record<string, string> = Object.fromEntries(manifest.items.map((i: { id: string; prompt: string }) => [i.id, i.prompt]));
@@ -27,7 +28,7 @@ export const FACTS: { key: string; label: string; note: string }[] = [
 ];
 
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
-  company: { name: 'Monolith Sports', salesEmail: 'sales@monolithsports.example', replyNote: '' },
+  company: { name: DEFAULT_COMPANY, salesEmail: 'sales@monolithsports.example', replyNote: '' },
   currencies: { enabled: ['EUR', 'GBP', 'USD'], default: 'EUR' },
   quotation: { paymentTerms: '', incoterm: '', validityDays: 30, footer: 'Prices exclude import duties and taxes in the destination country unless stated.' },
   locales: { enabled: ['en', 'de', 'fr', 'es', 'it', 'nl'], indexed: ['en'] },

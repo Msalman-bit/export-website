@@ -1,5 +1,7 @@
 'use server';
 
+import { companyName, readSettings } from '@/lib/data';
+import { DEFAULT_COMPANY, cleanCompanyName } from '@/lib/brand';
 import { randomUUID } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -86,7 +88,7 @@ export async function mfaSetupData(): Promise<{ secret: string; qr: string; uri:
     secret = newTotpSecret();
     await db.update(s.users).set({ mfaSecret: encrypt(secret) }).where(eq(s.users.id, user.id));
   }
-  const uri = otpauthUri(secret, user.email);
+  const uri = otpauthUri(secret, user.email, await companyName());
   // drawn as SVG, so every square stays exactly even however the screen scales it (a pixel image shrunk to fit
   // made them 5, 6 or 7 pixels wide, which phone scanners misread), with a two-square white border inside the frame;
   // the lowest redundancy level keeps the code as sparse as possible, ample for a code read off a screen
@@ -928,8 +930,31 @@ export async function chooseOwnPassword(fd: FormData) {
   back(path, 'Password changed.');
 }
 
+/* The company's name: what the website, its page titles, emails, PDFs and the admin call the company (lib/brand.ts),
+   in every language. Administrators only (settings.write), and only with a fresh code from their authenticator app or
+   one of their passkeys, as for a deletion (requireStepUp): a stolen or unattended session cannot rename the company.
+   The audit log keeps who changed it, when, how it was confirmed, and the old and the new name. */
+export async function renameCompany(fd: FormData) {
+  const { u, actor, db } = await staff('settings.write');
+  const path = '/admin/settings';
+  const name = cleanCompanyName(fd.get('name'));
+  if (!name) back(path, 'Write the company name.', 'error');
+  const current = await readSettings();
+  const from = cleanCompanyName(current.company?.name) || DEFAULT_COMPANY;
+  if (name === from) back(path, `The company name is already ${name}. Nothing changed.`);
+  const verified = await requireStepUp(u, fd, path, { action: 'settings.rename_refused', entity: 'settings', id: 'company', detail: { from, to: name } }, 'The name was not changed.');
+  const value = { ...current.company, name };
+  try {
+    await db.insert(s.settings).values({ key: 'company', value }).onConflictDoUpdate({ target: s.settings.key, set: { value, updatedAt: new Date() } });
+  } finally { publicDataChanged(); }
+  await audit(actor, 'settings.rename', 'settings', 'company', { from, to: name, verified });
+  back(path, `The company name is now ${name}. The website, emails and PDFs use it from now on.`);
+}
+
+/** Every other setting. The company's name is not among them: it changes only through renameCompany. */
 export async function saveSettings(fd: FormData) {
   const { actor, db } = await staff('settings.write');
+  const current = await readSettings();
   const currencies = ['EUR', 'GBP', 'USD'].filter((c) => fd.get(`cur_${c}`) === 'on');
   const enabled = LOCALES.filter((l) => l === 'en' || fd.get(`loc_${l}`) === 'on');
   const indexed = enabled.filter((l) => l === 'en' || fd.get(`idx_${l}`) === 'on');
@@ -938,7 +963,7 @@ export async function saveSettings(fd: FormData) {
   const salesEmail = str(fd, 'salesEmail', 160);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(salesEmail)) back('/admin/settings', 'Write the sales email address.', 'error');
   const values: Record<string, unknown> = {
-    company: { name: str(fd, 'name', 120) || 'Monolith Sports', salesEmail, replyNote: str(fd, 'replyNote', 200) },
+    company: { name: cleanCompanyName(current.company?.name) || DEFAULT_COMPANY, salesEmail, replyNote: str(fd, 'replyNote', 200) },
     currencies: { enabled: currencies.length ? currencies : ['EUR'], default: currencies.includes(str(fd, 'defaultCurrency')) ? str(fd, 'defaultCurrency') : currencies[0] ?? 'EUR' },
     quotation: { paymentTerms: str(fd, 'paymentTerms', 500), incoterm: str(fd, 'incoterm', 120), validityDays: Math.max(1, Math.min(365, Number(str(fd, 'validityDays')) || 30)), footer: str(fd, 'footer', 500) },
     locales: { enabled, indexed },

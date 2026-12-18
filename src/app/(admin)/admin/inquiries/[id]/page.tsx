@@ -6,13 +6,14 @@ import { requireStaff } from '@/lib/auth/session';
 import { can } from '@/lib/auth/rbac';
 import { STATUS_LABEL, allowedNext } from '@/lib/status';
 import { countryName } from '@/lib/inquiry/countries';
-import { readSettings } from '@/lib/data';
+import { companyName, readSettings } from '@/lib/data';
 import { hasPasskeyHere } from '@/lib/auth/passkey-request';
 import { Flash, Status, fmt, money, type SP } from '../../ui';
 import { PasskeyConfirm } from '../../forms';
 import { setInquiryStatus, addInquiryNote, assignInquiry, linkCompany, saveQuotation, sendQuotationAction, setQuotationOutcome, deleteQuotation, deleteInquiry, createOrder, sendStaffMessage } from '../../actions';
 
 export default async function InquiryDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
+  const company = await companyName();
   const u = await requireStaff('inquiries.read');
   const { id } = await params;
   const sp = await searchParams;
@@ -143,7 +144,7 @@ export default async function InquiryDetail({ params, searchParams }: { params: 
             <section className="panel-box"><h2>Message the customer</h2>
               <form action={sendStaffMessage} className="block"><input type="hidden" name="companyId" value={inq.companyId} /><input type="hidden" name="inquiryId" value={inq.id} /><input type="hidden" name="return" value={`/admin/inquiries/${inq.id}`} />
                 <div className="field"><label htmlFor="mbody">Message</label><textarea id="mbody" name="body" /></div><button className="btn btn--secondary" type="submit">Send</button></form>
-              {messages.map((m) => <div key={m.id} className={`msg${m.fromStaff ? ' msg--staff' : ''}`}><p className="msg__meta">{m.fromStaff ? 'Monolith' : 'Customer'} · {fmt(m.createdAt)}</p><p style={{ whiteSpace: 'pre-wrap' }}>{m.body}</p></div>)}
+              {messages.map((m) => <div key={m.id} className={`msg${m.fromStaff ? ' msg--staff' : ''}`}><p className="msg__meta">{m.fromStaff ? company : 'Customer'} · {fmt(m.createdAt)}</p><p style={{ whiteSpace: 'pre-wrap' }}>{m.body}</p></div>)}
             </section>
           ) : null}
           <section className="panel-box"><h2>History</h2>

@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import type { Locale } from '@/lib/i18n/config';
 import { getDict, getText } from '@/lib/i18n/server';
-import { getFamilies, getPublishedPageSlugs, getSettings } from '@/lib/data';
+import { companyName, getFamilies, getPublishedPageSlugs, getSettings } from '@/lib/data';
 import { Footer, type Close } from './Footer';
 import { jsonLd, breadcrumbLd } from '@/lib/seo';
 
@@ -12,7 +12,7 @@ export async function PageShell({ locale, crumbs, children, close, mainClass = '
      'media' (the photo settles only) for catalogue pages browsed again and again; none by default */
   enter?: 'content' | 'media';
 }) {
-  const [t, tx, families, pages, settings] = await Promise.all([getDict(locale), getText(locale), getFamilies(), getPublishedPageSlugs(), getSettings()]);
+  const [t, tx, families, pages, settings, company] = await Promise.all([getDict(locale), getText(locale), getFamilies(), getPublishedPageSlugs(), getSettings(), companyName()]);
   const path = (await headers()).get('x-pathname') ?? `/${locale}`;
   // the pages pass their crumbs in the page's language already; English ones (a page with no translation) say so
   const trail = [{ name: tx('Home'), path: '' }, ...crumbs];
@@ -32,7 +32,7 @@ export async function PageShell({ locale, crumbs, children, close, mainClass = '
           {children}
         </div>
       </main>
-      <Footer locale={locale} t={t} tx={tx} families={families} pages={pages} path={path} salesEmail={settings.company.salesEmail}
+      <Footer locale={locale} t={t} tx={tx} families={families} pages={pages} path={path} salesEmail={settings.company.salesEmail} ourName={company}
         close={close === undefined ? { title: 'Send us your product list', line: 'One form covers every product you need. You receive a reference number immediately.' } : close} />
       {crumbs.length ? <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(breadcrumbLd(trail.map((c) => ({ name: c.name, url: `/${locale}${c.path}` }))))} /> : null}
     </>

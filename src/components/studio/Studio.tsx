@@ -120,7 +120,11 @@ const colourName = (hex: string) => COLOURS.find(([, h]) => h === hex)?.[0] ?? h
    a second and an accent colour. On a phone or a tablet the paint controls sit in one compact block under the ball:
    the tools and Undo in a row, the colours in one row that swipes sideways. The design goes into the inquiry with
    its picture and the logo attached; every preview is labelled as a visual concept. */
-export function Studio({ locale, products, initialId, signedIn }: { locale: string; products: StudioProduct[]; initialId?: string; signedIn: boolean }) {
+export function Studio({ locale, products, initialId, signedIn, company }: {
+  locale: string; products: StudioProduct[]; initialId?: string; signedIn: boolean;
+  /** the company's name from Admin > Settings, written under the design's picture */
+  company: string;
+}) {
   const [productId, setProductId] = useState(initialId && products.some((p) => p.id === initialId) ? initialId : products[0]?.id);
   const product = products.find((p) => p.id === productId) ?? products[0];
   const model = product?.model ?? 'football';
@@ -345,7 +349,7 @@ export function Studio({ locale, products, initialId, signedIn }: { locale: stri
     const k = Math.min(1200 / img.width, 1200 / img.height);
     g.drawImage(img, (1200 - img.width * k) / 2, (1200 - img.height * k) / 2, img.width * k, img.height * k);
     g.fillStyle = '#c5f900'; g.fillRect(0, 1200, 1200, 6);
-    g.fillStyle = '#ffffff'; g.font = '500 40px Archivo, Arial, sans-serif'; g.fillText(`Monolith Sports, ${product?.name ?? ''}`, 56, 1270);
+    g.fillStyle = '#ffffff'; g.font = '500 40px Archivo, Arial, sans-serif'; g.fillText(`${company}, ${product?.name ?? ''}`, 56, 1270);
     g.font = '28px Archivo, Arial, sans-serif'; g.fillStyle = '#d6d8db';
     lines.forEach((l, i) => g.fillText(l, 56, 1325 + i * 42));
     g.fillStyle = '#959595'; g.font = '24px Archivo, Arial, sans-serif';

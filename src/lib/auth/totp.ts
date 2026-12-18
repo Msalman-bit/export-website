@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { DEFAULT_COMPANY } from '../brand';
 
 /* RFC 6238 time-based one-time passwords (SHA-1, 6 digits, 30 s), as every authenticator app reads them. */
 
@@ -50,7 +51,9 @@ export function verifyTotp(secret: string, code: string, at = Date.now()): boole
   return false;
 }
 
-export function otpauthUri(secret: string, account: string, issuer = 'Monolith Sports'): string {
+/** issuer: the name the authenticator app shows above the code (the company's name from Settings when the code is
+    set up; an app keeps the name it was given, so a later rename does not change it there). */
+export function otpauthUri(secret: string, account: string, issuer = DEFAULT_COMPANY): string {
   // SHA-1, 6 digits and 30 seconds are every authenticator app's defaults: left out, they only made the QR code denser
   return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}`;
 }

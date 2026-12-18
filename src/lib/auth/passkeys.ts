@@ -6,6 +6,7 @@ import {
 } from '@simplewebauthn/server';
 import type { DB } from '../db/client';
 import * as s from '../db/schema';
+import { DEFAULT_COMPANY } from '../brand';
 import { randomToken, sha256 } from '../security/crypto';
 
 /* Passkeys (WebAuthn) for staff. A passkey is a key pair made by the person's phone, computer or password manager:
@@ -21,7 +22,9 @@ import { randomToken, sha256 } from '../security/crypto';
    Request-free on purpose (no cookies or headers read here), so every helper is unit-tested; the request side is
    ./passkey-request.ts and the admin's passkey actions. */
 
-export const RP_NAME = 'Monolith Sports admin'; // what the phone shows when saving the passkey
+/** What the phone shows when saving the passkey: the company's name from Settings and "admin" (rpName below); the
+    phone keeps the name it was given, so a later rename does not change a saved passkey's label. */
+export const RP_NAME = `${DEFAULT_COMPANY} admin`;
 export const CEREMONY_MS = 3 * 60_000; // the browser's own time limit: signing in on a computer with a phone takes a moment
 export const CHALLENGE_MS = 5 * 60_000; // a challenge is refused after this, even if the browser still waits
 export const MAX_PASSKEYS = 10;
@@ -110,10 +113,10 @@ export async function takeChallenge(
 
 // ------------------------------------------------------------------ options for the browser
 export function registrationOptions(
-  rp: RelyingParty, user: { id: string; email: string; name: string }, existing: Pick<Passkey, 'id' | 'transports'>[],
+  rp: RelyingParty, user: { id: string; email: string; name: string }, existing: Pick<Passkey, 'id' | 'transports'>[], rpName = RP_NAME,
 ): Promise<PublicKeyCredentialCreationOptionsJSON> {
   return generateRegistrationOptions({
-    rpName: RP_NAME, rpID: rp.rpId, userName: user.email, userDisplayName: user.name || user.email, userID: userHandle(user.id),
+    rpName, rpID: rp.rpId, userName: user.email, userDisplayName: user.name || user.email, userID: userHandle(user.id),
     timeout: CEREMONY_MS, attestationType: 'none', supportedAlgorithmIDs: ALGORITHMS,
     // the device already holding one of this person's passkeys says so instead of making a second
     excludeCredentials: existing.map((p) => ({ id: p.id, transports: p.transports })),

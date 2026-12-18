@@ -7,8 +7,9 @@
    already used; a correct authenticator code deletes the inquiry with its file and draft quotation; a sent
    quotation blocks the deletion (also when the form is forged) until it is declined; quotation numbers are not
    reused; the deletion leaves the analytics as they are (only the reset changes them); the audit log records the
-   refusals and each deletion with the admin who did it. A second test resets the analytics the same way
-   (it runs in this file so both share the codes already spent: a code confirms one action only). */
+   refusals and each deletion with the admin who did it. A second test resets the analytics the same way, and a third
+   renames the company in Settings the same way, checks the website, its titles and the admin follow, and names it
+   back (they run in this file so all share the codes already spent: a code confirms one action only). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -50,6 +51,14 @@ const SECRET = fs.readFileSync('.taste-skill/admin-mfa-test.txt', 'utf8').trim()
 const used = new Set();
 /** A code the server accepts now (it allows one step of drift either way) that no step-up has spent yet. */
 const freshCode = () => { const c = [0, 30_000, -30_000].map((d) => totp(SECRET, Date.now() + d)).find((x) => !used.has(x)); used.add(c); return c; };
+/** As freshCode, waiting for the app's next code while every code accepted now is spent (at most 30 seconds). */
+async function nextFreshCode() {
+  for (;;) {
+    const c = [0, 30_000, -30_000].map((d) => totp(SECRET, Date.now() + d)).find((x) => !used.has(x));
+    if (c) { used.add(c); return c; }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
 const wrongCode = () => { const ok = new Set([-30_000, 0, 30_000].map((d) => totp(SECRET, Date.now() + d))); let c = 0; while (ok.has(String(c).padStart(6, '0'))) c++; return String(c).padStart(6, '0'); };
 const seq = (n) => Number(n.split('-').pop());
 const DRAFT = /<h2>Quotation (Q-\d{4}-\d{4}) \(draft\)<\/h2>/;
@@ -224,4 +233,46 @@ test('an admin resets the analytics only with the confirmation and a fresh authe
   assert.match(row, /"product_view":\d+/, 'with the count of each kind');
   assert.match(row, new RegExp(env.SEED_ADMIN_EMAIL.replace(/[.@]/g, '\\$&')), 'and the admin');
   assert.match(audit, /analytics\.reset_refused<[\s\S]{0,300}?"reason":"wrong code"/, 'the wrong code is recorded');
+});
+
+test('an admin renames the company only with a fresh authenticator code, and the website and the admin follow', async () => {
+  // still signed in from the tests above. The new name has an ampersand, so every place must escape it
+  const NEW = 'Testfeld Sports & Co', NEW_HTML = 'Testfeld Sports &amp; Co';
+  const logo = (html) => html.match(/class="nav__logo"[^>]*><span[^>]*><\/span>([^<]*)<\/a>/)?.[1];
+  let page = await get('/admin/settings');
+  assert.match(page.html, /<h2 id="company-name-h">Company name<\/h2>/, 'the name has its own part of Settings');
+  assert.match(page.html, /<input id="name"[^>]*value="Monolith Sports"/, 'with the current name');
+
+  // refused: no name; nothing changes. (A wrong code is refused by the same check as the deletions above, which
+  // test it; another failure here would reach the five-in-15-minutes lock and block test 6.)
+  let r = await submit('/admin/settings', page.html, 'Change the name', { name: '   ', code: wrongCode() });
+  assert.match(r.location, /error=Write the company name\./);
+  assert.equal(logo((await get('/en')).html), 'Monolith Sports', 'the name is unchanged');
+
+  // a correct code: the header, footer, page titles (in every language) and the admin use the new name
+  r = await submit('/admin/settings', page.html, 'Change the name', { name: `  ${NEW}  `, code: await nextFreshCode() });
+  assert.match(r.location, /ok=The company name is now Testfeld Sports & Co\./);
+  const home = (await get('/en')).html;
+  assert.equal(logo(home), NEW_HTML, 'the header');
+  assert.match(home, new RegExp(`<title>${NEW_HTML}: custom sports equipment`), 'the home page title');
+  assert.match(home, new RegExp(`©\\s*\\d{4}\\s*${NEW_HTML}<`), 'the footer');
+  assert.match(home, new RegExp(`>Read about ${NEW_HTML}<`), 'a text in the code that names the company');
+  assert.doesNotMatch(home.replace(/<script[\s\S]*?<\/script>/g, ''), />[^<]*Monolith Sports[^<]*</, 'no old name left in the home page text');
+  assert.match((await get('/de/products/football/match-football')).html, new RegExp(`\\| ${NEW_HTML}</title>`), 'a German page title');
+  assert.match((await get('/admin')).html, new RegExp(`${NEW_HTML} admin`), 'the admin menu');
+
+  // the same name again changes nothing and needs no code
+  page = await get('/admin/settings');
+  r = await submit('/admin/settings', page.html, 'Change the name', { name: NEW, code: wrongCode() });
+  assert.match(r.location, /ok=The company name is already Testfeld Sports & Co\. Nothing changed\./);
+
+  // the audit log keeps the change, with how it was confirmed
+  const audit = (await get('/admin/audit')).html.replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const row = audit.split('<tr>').find((x) => x.includes('>settings.rename<')) ?? '';
+  for (const part of ['"from":"Monolith Sports"', '"to":"Testfeld Sports & Co"', '"verified":"authenticator code"']) assert.ok(row.includes(part), `the change: ${part}`);
+
+  // named back, so the files after this one see the site as it was seeded
+  r = await submit('/admin/settings', page.html, 'Change the name', { name: 'Monolith Sports', code: await nextFreshCode() });
+  assert.match(r.location, /ok=The company name is now Monolith Sports\./);
+  assert.equal(logo((await get('/en')).html), 'Monolith Sports');
 });

@@ -1,4 +1,5 @@
 import { desc } from 'drizzle-orm';
+import { companyName } from '@/lib/data';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
 import { requireStaff } from '@/lib/auth/session';
@@ -6,6 +7,7 @@ import { Flash, day, type SP } from '../ui';
 import { saveArticle, deleteArticle } from '../actions';
 
 export default async function Articles({ searchParams }: { searchParams: SP }) {
+  const company = await companyName();
   await requireStaff('content.write');
   const sp = await searchParams;
   const db = await getDb();
@@ -23,7 +25,7 @@ export default async function Articles({ searchParams }: { searchParams: SP }) {
             <div className="field"><label htmlFor="slug">Address (slug)</label><input id="slug" name="slug" defaultValue={edit?.slug} /></div>
             <div className="field field--full"><label htmlFor="summary">Summary</label><input id="summary" name="summary" defaultValue={edit?.summary} /></div>
             <div className="field field--full"><label htmlFor="body">Text (the same format as pages)</label><textarea id="body" name="body" className="tall" defaultValue={edit?.body} /></div>
-            <div className="field"><label htmlFor="author">Author</label><input id="author" name="author" defaultValue={edit?.author ?? 'Monolith Sports'} /></div>
+            <div className="field"><label htmlFor="author">Author</label><input id="author" name="author" defaultValue={edit?.author ?? company} /></div>
             <div className="field"><label htmlFor="status">Status</label><select id="status" name="status" defaultValue={edit?.status ?? 'draft'}><option value="draft">Draft</option><option value="published">Published</option></select></div>
             <div className="field"><label htmlFor="seoTitle">Search title</label><input id="seoTitle" name="seoTitle" defaultValue={edit?.seoTitle} /></div>
             <div className="field"><label htmlFor="seoDescription">Search description</label><input id="seoDescription" name="seoDescription" defaultValue={edit?.seoDescription} /></div>

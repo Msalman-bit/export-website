@@ -7,14 +7,15 @@ type Quote = typeof S.quotations.$inferSelect;
 type Inquiry = typeof S.inquiries.$inferSelect;
 type Invoice = typeof S.invoices.$inferSelect;
 type Order = typeof S.orders.$inferSelect;
-/** The sales email from Admin > Settings, printed in every footer. */
-type Contact = { contact?: string };
+/** The sales email from Admin > Settings, printed in every footer, and the company's name (lib/brand.ts) printed at
+    the top and in the footers. */
+type Contact = { contact?: string; company?: string };
 
 const ON_QUOTE = 'Confirmed in your quotation';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export async function datasheetPdf(p: Product, familyName: string, subName: string, o: Contact = {}) {
-  const d = await Doc.create(`Datasheet ${p.sku}`, { kind: 'Datasheet', ref: p.sku, contact: o.contact, watermark: true });
+  const d = await Doc.create(`Datasheet ${p.sku}`, { kind: 'Datasheet', ref: p.sku, contact: o.contact, company: o.company, watermark: true });
   d.newPage();
   const crumb = [familyName, subName].filter(Boolean).join('  /  ');
   if (crumb) { d.y -= d.label(crumb, M, d.y) + 10; }
@@ -49,7 +50,7 @@ export async function datasheetPdf(p: Product, familyName: string, subName: stri
 }
 
 export async function quotationPdf(q: Quote, inq: Inquiry, settings: { footer: string } & Contact) {
-  const d = await Doc.create(`Quotation ${q.number}`, { kind: 'Quotation', ref: q.number, contact: settings.contact, watermark: true });
+  const d = await Doc.create(`Quotation ${q.number}`, { kind: 'Quotation', ref: q.number, contact: settings.contact, company: settings.company, watermark: true });
   d.newPage();
   d.title('Quotation', q.number);
   d.facts([
@@ -86,7 +87,7 @@ export async function quotationPdf(q: Quote, inq: Inquiry, settings: { footer: s
 }
 
 export async function invoicePdf(inv: Invoice, order: Order, company: { name: string; address: string; country: string }, o: Contact = {}) {
-  const d = await Doc.create(`Invoice ${inv.number}`, { kind: 'Invoice', ref: inv.number, contact: o.contact, watermark: true });
+  const d = await Doc.create(`Invoice ${inv.number}`, { kind: 'Invoice', ref: inv.number, contact: o.contact, company: o.company, watermark: true });
   d.newPage();
   d.title('Invoice', inv.number);
   d.facts([
@@ -112,7 +113,7 @@ export async function invoicePdf(inv: Invoice, order: Order, company: { name: st
 }
 
 export async function cataloguePdf(families: { name: string; summary: string; products: Product[] }[], o: Contact = {}) {
-  const d = await Doc.create('Product catalogue', { kind: 'Product catalogue', contact: o.contact });
+  const d = await Doc.create('Product catalogue', { kind: 'Product catalogue', contact: o.contact, company: o.company });
 
   // cover: the brand on ink, one product big, the contents with page numbers (filled in at the end)
   d.coverPage();

@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { localeFrom } from '@/lib/i18n/server';
 import { pageMeta } from '@/lib/seo';
+import { companyName } from '@/lib/data';
 import { QuoteIcon } from '@/components/site/QuoteIcon';
 import { getDb } from '@/lib/db/client';
 import * as s from '@/lib/db/schema';
@@ -38,6 +39,7 @@ export default async function Account({ params, searchParams }: Props) {
   const { slug = [] } = await params;
   const sp = await searchParams;
   const [page, sub] = slug;
+  const ourName = await companyName();
 
   // ---- signed-out pages
   if (page === 'login' || page === 'register' || page === 'forgot' || page === 'reset') {
@@ -48,7 +50,7 @@ export default async function Account({ params, searchParams }: Props) {
         <div className="auth">
           <header className="page-head"><h1>{TITLES[page]}</h1>
             {page === 'login' ? <p>Follow your quotations, samples, orders and shipments</p> : null}
-            {page === 'register' ? <p>Customer accounts are for clubs, distributors and brands that buy from Monolith Sports. Inquiries already sent from the same email address appear in the account once you confirm the address.</p> : null}
+            {page === 'register' ? <p>Customer accounts are for clubs, distributors and brands that buy from {ourName}. Inquiries already sent from the same email address appear in the account once you confirm the address.</p> : null}
             {page === 'forgot' ? <p>We will send you a link to choose a new password</p> : null}
           </header>
           {sp.reset ? <p className="notice">Your password has been changed. Sign in with the new password.</p> : null}
@@ -207,7 +209,7 @@ export default async function Account({ params, searchParams }: Props) {
         <section className="block" aria-label="Message history">
           {msgs.length ? msgs.map((m) => (
             <div key={m.id} className={`msg${m.fromStaff ? ' msg--staff' : ''}`}>
-              <p className="msg__meta">{m.fromStaff ? 'Monolith Sports' : 'You'}, {fmtDate(m.createdAt)}{m.inquiryId ? `, ${inquiries.find((i) => i.id === m.inquiryId)?.reference ?? ''}` : ''}</p>
+              <p className="msg__meta">{m.fromStaff ? ourName : 'You'}, {fmtDate(m.createdAt)}{m.inquiryId ? `, ${inquiries.find((i) => i.id === m.inquiryId)?.reference ?? ''}` : ''}</p>
               <p style={{ whiteSpace: 'pre-wrap' }}>{m.body}</p>
             </div>
           )) : <p className="empty">No messages yet.</p>}

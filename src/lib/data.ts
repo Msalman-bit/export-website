@@ -2,6 +2,7 @@ import { and, asc, eq, ilike, inArray, isNull, or, sql, desc } from 'drizzle-orm
 import { getDb } from './db/client';
 import * as s from './db/schema';
 import { DEFAULT_SETTINGS } from './db/seed';
+import { DEFAULT_COMPANY, cleanCompanyName } from './brand';
 import { MARKETS } from './content/markets';
 import { cached, publicDataChanged } from './public-cache';
 import type { Tx } from './i18n/tx';
@@ -25,6 +26,12 @@ export type Settings = typeof DEFAULT_SETTINGS & {
 
 export function getSettings(): Promise<Settings> {
   return cached('settings', readSettings);
+}
+
+/** The company's name from Admin > Settings (the default while none is set); see lib/brand.ts. Kept in memory with
+    the settings, forgotten when they change. */
+export async function companyName(): Promise<string> {
+  return cleanCompanyName((await getSettings()).company?.name) || DEFAULT_COMPANY;
 }
 
 /** The settings as stored at this moment, for the admin. */

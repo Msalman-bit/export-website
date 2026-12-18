@@ -154,7 +154,7 @@ export function AddPasskeyForm() {
 
 /** Inside a deletion's form: confirms with one of your passkeys instead of the authenticator code. The device's answer
     goes into the form's hidden "passkey" field and the form is sent as usual; the server checks it (requireStepUp). */
-export function PasskeyConfirm({ label }: { label: string }) {
+export function PasskeyConfirm({ label, quiet = false }: { label: string; /** a plain button, for a change that is not a deletion */ quiet?: boolean }) {
   const supported = usePasskeySupport();
   const box = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
@@ -188,7 +188,7 @@ export function PasskeyConfirm({ label }: { label: string }) {
     <div className="passkey-confirm" ref={box}>
       <input type="hidden" name="passkey" defaultValue="" />
       <p className="t-small">Or, instead of the code, confirm with your passkey (Face ID, fingerprint or device PIN):</p>
-      <div className="btn-row"><button className="btn btn--quiet-danger" type="button" onClick={confirm} disabled={busy}>{label}</button></div>
+      <div className="btn-row"><button className={quiet ? 'btn btn--secondary' : 'btn btn--quiet-danger'} type="button" onClick={confirm} disabled={busy}>{label}</button></div>
       {message ? <p className="err" role="status">{message}</p> : null}
     </div>
   );

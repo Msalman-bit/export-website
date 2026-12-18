@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { localeFrom, getDict, getText, href } from '@/lib/i18n/server';
-import { getFamilies, getMarkets, getPublishedPageSlugs, getSettings } from '@/lib/data';
+import { companyName, getFamilies, getMarkets, getPublishedPageSlugs, getSettings } from '@/lib/data';
+import { withName } from '@/lib/brand';
 import { countryIn } from '@/lib/i18n/tx';
 import { pageMeta, jsonLd, organizationLd } from '@/lib/seo';
 import { Img } from '@/components/site/Img';
@@ -68,8 +69,8 @@ const FAQ = [
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await localeFrom(params);
-  const [t, tx, families, markets, pages, settings] = await Promise.all([
-    getDict(locale), getText(locale), getFamilies(), getMarkets(), getPublishedPageSlugs(), getSettings(),
+  const [t, tx, families, markets, pages, settings, company] = await Promise.all([
+    getDict(locale), getText(locale), getFamilies(), getMarkets(), getPublishedPageSlugs(), getSettings(), companyName(),
   ]);
   const p = (await headers()).get('x-pathname') ?? `/${locale}`;
   const L = (x: string) => href(locale, x);
@@ -85,7 +86,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     .sort((a, b) => (locale === 'en' ? 0 : collate.compare(a.name, b.name)));
   const mapText = tx.pick(['Map key', 'Target market', 'Shipped to', '{name} (shipped)', 'Choose a region', 'All markets', 'Tap a country or a region', 'Map of Europe marking {n} target markets', '{name}: shipped to', '{name}: target market']);
   // a row's text, and lang="en" when it has no translation yet
-  const T = (en: string) => ({ children: tx(en), lang: tx.lang(en) });
+  // the default company name in a text ("Read about Monolith Sports") becomes the one from Settings
+  const T = (en: string) => ({ children: withName(tx(en), company), lang: tx.lang(en) });
 
   return (
     <>
@@ -302,9 +304,9 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </div>
         </section>
       </main>
-      <Footer locale={locale} t={t} tx={tx} families={families} pages={pages} path={p} salesEmail={settings.company.salesEmail}
+      <Footer locale={locale} t={t} tx={tx} families={families} pages={pages} path={p} salesEmail={settings.company.salesEmail} ourName={company}
         close={{ title: 'Send us your product list', line: 'One form covers every product you need. You receive a reference number immediately.' }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(organizationLd())} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(organizationLd(company))} />
     </>
   );
 }

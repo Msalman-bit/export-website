@@ -15,8 +15,10 @@ const Arrow = () => (
   <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path className="m-arrow__stem" d="M1 6h8" /><path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
 );
 
-export function Footer({ locale, t, tx, families, pages, path, close, salesEmail }: {
+export function Footer({ locale, t, tx, families, pages, path, close, salesEmail, ourName }: {
   locale: Locale; t: Dict; tx: Tx; families: Family[]; pages: ReadonlySet<string>; path: string; close: Close; salesEmail: string;
+  /** the company's name, from Admin > Settings (companyName) */
+  ourName: string;
 }) {
   const L = (p: string) => href(locale, p);
   // a page's link in the page's language (the interface's own words, from t, come translated)
@@ -38,7 +40,7 @@ export function Footer({ locale, t, tx, families, pages, path, close, salesEmail
         <div className="closing__links">
           <div className="grid">
             <div className="span-4 stack-4 footer__brand">
-              <a className="nav__logo" href={L('/')}><span className="mark" data-mark="dots" aria-hidden="true" />Monolith Sports</a>
+              <a className="nav__logo" href={L('/')}><span className="mark" data-mark="dots" aria-hidden="true" />{ourName}</a>
               <p className="footer__lede">{t['footer.line']}</p>
               <form className="form newsletter" action={`mailto:${salesEmail}`} method="post" encType="text/plain" data-endpoint="/api/newsletter"
                 data-sent={t['footer.subscribed']} noValidate>
@@ -95,7 +97,7 @@ export function Footer({ locale, t, tx, families, pages, path, close, salesEmail
           </div>
           <div className="footer__legal">
             <span className="footer__legal-links">
-              <span>&copy; {year} Monolith Sports</span>
+              <span>&copy; {year} {ourName}</span>
               {legal('privacy', t['footer.privacy'])}{legal('cookies', t['footer.cookies'])}{legal('terms', t['footer.terms'])}{legal('accessibility', t['footer.accessibility'])}
             </span>
             <div className="socials" />

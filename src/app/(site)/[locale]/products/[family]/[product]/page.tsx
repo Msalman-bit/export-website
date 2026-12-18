@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
 import { localeFrom, getDict, getText } from '@/lib/i18n/server';
 import { seoTitle } from '@/lib/i18n/tx';
-import { getProduct } from '@/lib/data';
+import { companyName, getProduct } from '@/lib/data';
 import { pageMeta, jsonLd, siteUrl } from '@/lib/seo';
 import { pic } from '@/lib/media';
 import { shortLine } from '@/lib/text';
@@ -66,9 +66,10 @@ export default async function ProductPage({ params }: Props) {
   // the pictures' words: a description with a translation, else the product's name (and "detail" for the others)
   const images = p.images.map((im, n) => ({ ...im, alt: tx.has(im.alt) ? tx(im.alt) : n === 0 ? name : tx('{name}, detail', { name }) }));
 
+  const company = await companyName();
   const ld = {
     '@context': 'https://schema.org', '@type': 'Product', name, sku: p.sku, description: tx(p.summary),
-    brand: { '@type': 'Brand', name: 'Monolith Sports' }, category: tx(sub.name),
+    brand: { '@type': 'Brand', name: company }, category: tx(sub.name),
     image: p.images.map((im) => pic(im.url, 1200)?.src).filter(Boolean).map((u) => `${siteUrl()}${u}`),
     url: `${siteUrl()}${href}`,
   };

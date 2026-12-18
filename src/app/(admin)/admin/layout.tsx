@@ -9,9 +9,12 @@ import { can, ROLE_LABELS, type Permission } from '@/lib/auth/rbac';
 import type { StaffRole } from '@/lib/db/schema';
 import { staffLogout } from './actions';
 import { AdminRail, type Icon, type RailGroup, type RailLink } from './rail';
+import { companyName } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Monolith Sports admin', robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  return { title: `${await companyName()} admin`, robots: { index: false, follow: false } };
+}
 
 const ROOT = `:root{--p-bg:#ffffff;--p-surface:#eef0f2;--p-ink:#080808;--p-muted:#6a6a6a;--p-accent:#c5f900;--p-accent-ink:#080808;--p-action:#080808;--p-action-ink:#ffffff;--p-inv-bg:#080808;--p-inv-surface:#151515;--p-inv-ink:#ffffff;--p-inv-muted:#959595;--p-inv-accent:#c5f900;--p-inv-accent-ink:#080808;--p-inv-action:#c5f900;--p-inv-action-ink:#080808;--font-display:"Archivo",system-ui,sans-serif;--font-text:"Archivo",system-ui,sans-serif;--display-weight:400;--display-tracking:-0.025em;--display-tracking-xl:-0.035em;--display-stretch:82%;--ly-scale:0.9}`;
 
@@ -47,6 +50,7 @@ const ENTER = "document.documentElement.classList.add('m-enter');setTimeout(()=>
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await readSession('staff');
   const h = await headers();
+  const company = await companyName();
   const path = h.get('x-pathname') ?? '/admin';
   const nonce = h.get('x-nonce') ?? undefined;
   const signedIn = !!user?.session.mfaVerified;
@@ -85,7 +89,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <body className="admin">
         {signedIn ? (
           <div className="admin__shell">
-            <AdminRail direct={direct} groups={groups} initial={(user.name || user.email).trim().charAt(0).toUpperCase()}
+            <AdminRail company={company} direct={direct} groups={groups} initial={(user.name || user.email).trim().charAt(0).toUpperCase()}
               account={
                 <>
                   <p className="rail__who">{user.name || user.email}<span>{ROLE_LABELS[user.role as StaffRole]}</span></p>
@@ -100,7 +104,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <main className="admin__auth" id="top">
             {/* the sign-in and two-factor screens: the name top left, the form in the middle of the screen */}
             <section className="hero auth-split" data-enter>
-              <a className="nav__logo auth-split__logo" href="/en"><span className="mark" data-mark="dots" aria-hidden="true" />Monolith Sports</a>
+              <a className="nav__logo auth-split__logo" href="/en"><span className="mark" data-mark="dots" aria-hidden="true" />{company}</a>
               {children}
             </section>
             <Script src="/assets/motion/motion.js" type="module" strategy="afterInteractive" nonce={nonce} />

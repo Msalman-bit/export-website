@@ -46,7 +46,7 @@ function Count({ n }: { n: number }) {
 
 const ME = 'me';
 
-export function AdminRail({ direct, groups, initial, account }: { direct: RailLink[]; groups: RailGroup[]; initial: string; account: ReactNode }) {
+export function AdminRail({ company, direct, groups, initial, account }: { company: string; direct: RailLink[]; groups: RailGroup[]; initial: string; account: ReactNode }) {
   const [open, setOpen] = useState<string | null>(null);   // the group whose panel is open beside the strip
   const [sheet, setSheet] = useState(false);               // the phone's More sheet
   const rail = useRef<HTMLElement>(null);
@@ -147,7 +147,7 @@ export function AdminRail({ direct, groups, initial, account }: { direct: RailLi
       <aside ref={rail} className={`rail${open ? ' is-open' : ''}`} aria-label="Admin menu" onKeyDown={onRailKey}
         onPointerDown={(e) => { pointer.current = e.pointerType; }}>
         <div className="rail__body">
-          <a className="rail__logo" href="/admin"><span className="mark" data-mark="dots" aria-hidden="true" /><span className="rail__text">Monolith admin</span></a>
+          <a className="rail__logo" href="/admin"><span className="mark" data-mark="dots" aria-hidden="true" /><span className="rail__text">{company} admin</span></a>
           <nav aria-label="Admin" className="rail__nav">
             {direct.map((l) => link(l, 'rail__item', <><Glyph name={l.icon} /><span className="rail__text">{l.label}</span><Count n={l.count} /></>))}
             {groups.length ? <span className="rail__rule" aria-hidden="true" /> : null}
@@ -169,7 +169,7 @@ export function AdminRail({ direct, groups, initial, account }: { direct: RailLi
       <div ref={sheetRef} id="admin-more" className="sheet" role="dialog" aria-modal="true" aria-label="More pages" hidden={!sheet} onKeyDown={onSheetKey}
         onClick={(e) => { if ((e.target as HTMLElement).closest('a[href]')) closeSheet(false); }}>
         <div className="sheet__head">
-          <span><span className="mark" data-mark="dots" aria-hidden="true" />Monolith admin</span>
+          <span><span className="mark" data-mark="dots" aria-hidden="true" />{company} admin</span>
           <button ref={closer} type="button" className="sheet__close" aria-label="Close" onClick={() => closeSheet()}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
           </button>

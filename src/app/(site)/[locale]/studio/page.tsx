@@ -1,5 +1,5 @@
 import { localeFrom } from '@/lib/i18n/server';
-import { getAllProducts } from '@/lib/data';
+import { companyName, getAllProducts } from '@/lib/data';
 import { pageMeta } from '@/lib/seo';
 import { pic } from '@/lib/media';
 import { readSession } from '@/lib/auth/session';
@@ -22,6 +22,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
   const { product } = await searchParams;
   const all = await getAllProducts();
   const user = await readSession('customer');
+  const company = await companyName();
   const products = all.filter((p) => p.studioModel).map((p) => ({
     id: p.id, name: p.name, sku: p.sku, model: p.studioModel!, image: pic(p.images[0]?.url, 400)?.src,
     href: `/${locale}/products/${p.familySlug}/${p.slug}`,
@@ -33,7 +34,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
         <h1>Customisation studio</h1>
         <p>Paint a ball panel by panel, place your logo and choose materials, construction and packaging. When the design is right, add it to your inquiry: its picture and your logo travel with it.</p>
       </header>
-      <Studio locale={locale} products={products} initialId={product} signedIn={!!user?.emailVerifiedAt} />
+      <Studio locale={locale} products={products} initialId={product} signedIn={!!user?.emailVerifiedAt} company={company} />
     </PageShell>
   );
 }
