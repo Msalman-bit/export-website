@@ -85,7 +85,7 @@ body.admin { background: var(--surface); }
 .admin-head > .btn-row, .admin-head > .dash-range { align-self: center; }
 .panel-box { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-5); display: grid; gap: var(--s-4); align-content: start; min-width: 0; }
 /* a panel placed straight in the page (Your account, Analytics > Reset) is not one of the kit's full-screen sections */
-.admin__main > section.panel-box { height: auto; padding: var(--s-5); }
+.admin__main > section.panel-box { height: auto; min-height: 0; padding: var(--s-5); }   /* not the design kit's one screen per section */
 .cols-2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
 .cols-even { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s-5); align-items: start; }
 @media (max-width: 1100px) { .cols-2 { grid-template-columns: 1fr; } }
@@ -168,6 +168,11 @@ body.admin { background: var(--surface); }
 .bar > span { display: block; height: 100%; background: var(--ink); }
 .qlines input { height: 36px !important; }
 .inline-form { display: inline-flex; gap: var(--s-2); align-items: center; }
+/* names: Your account > Your name (the box and its button on one line, the button under it on a phone), and the name
+   box in each row of Staff and roles */
+.name-form { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; }
+.name-form .field { flex: 1 1 240px; max-width: 420px; }
+.staff-name { width: 13rem; max-width: 100%; }
 .badge-draft { background: #fff4d6; }
 .badge-review { background: #fde8e6; }
 .thumbs { display: flex; flex-wrap: wrap; gap: var(--s-2); }

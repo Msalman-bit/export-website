@@ -117,4 +117,21 @@ test('staff sign-in with two-factor, then quotation, order, production and shipm
   assert.match(audit.html, /order\.create/);
   const csv = await fetch(`${BASE}/api/admin/export?table=orders`, { headers: { cookie: cookieHeader() } });
   assert.match(await csv.text(), /^﻿?id,number/);
+
+  // Your account > Your name: an empty name is refused; a saved one greets on the dashboard and shows in the menu; an
+  // administrator renames staff in Staff and roles; each change is in the audit log
+  const account = await get('/admin/account');
+  r = await submit('/admin/account', account.html, 'Save your name', { name: '   ' });
+  assert.match(decodeURIComponent(r.location ?? ''), /error=Type your name/, 'an empty name is refused');
+  r = await submit('/admin/account', account.html, 'Save your name', { name: '  Test   Admin ' });
+  assert.match(decodeURIComponent(r.location ?? ''), /ok=Your name is saved\./);
+  const greeted = await get('/admin');
+  assert.match(greeted.html, /Good to see you, <!-- -->Test Admin</, 'the greeting uses the name, its spaces tidied');
+  assert.match(greeted.html, /class="rail__who">Test Admin</, 'the menu shows it');
+  const people = await get('/admin/users');
+  r = await submit('/admin/users', people.html, 'Save<span class="sr-only"> the name', { name: 'Test Administrator' });
+  assert.match(decodeURIComponent(r.location ?? ''), /ok=Name saved\./);
+  assert.match((await get('/admin/users')).html, /value="Test Administrator"/, 'the staff list keeps the new name');
+  const renames = (await get('/admin/audit')).html.split('<tr>').filter((x) => x.includes('>staff.rename<'));
+  assert.equal(renames.length, 2, 'both renames are in the audit log');
 });

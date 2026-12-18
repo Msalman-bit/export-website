@@ -9,6 +9,7 @@ import type { StaffRole } from '@/lib/db/schema';
 import { Flash, fmt, type SP } from '../ui';
 import { AddPasskeyForm } from '../forms';
 import { removePasskey } from '../passkey-actions';
+import { updateOwnName } from '../actions';
 
 /* Your account: every staff member's own page (no permission needed), for their passkeys. A passkey signs in with the
    phone's or computer's own lock instead of the password and the authenticator code. Adding one takes a fresh
@@ -26,6 +27,19 @@ export default async function Account({ searchParams }: { searchParams: SP }) {
       <div className="admin-head"><h1>Your account</h1></div>
       <Flash sp={sp} />
       <p className="t-small">{u.name ? `${u.name}, ` : ''}{u.email} · {ROLE_LABELS[u.role as StaffRole] ?? u.role}</p>
+
+      {/* the name the dashboard greets with ("Good to see you, …"), the menu shows and colleagues see; the role stays apart */}
+      <section className="panel-box" id="name"><h2>Your name</h2>
+        <p className="t-small">
+          Shown in the greeting on the dashboard, in the menu, and to your colleagues, for example on the inquiries
+          assigned to you. Your role ({ROLE_LABELS[u.role as StaffRole] ?? u.role}) stays as it is.
+        </p>
+        <form action={updateOwnName} className="name-form">
+          <div className="field"><label htmlFor="own-name">Name</label>
+            <input id="own-name" name="name" defaultValue={u.name} maxLength={60} required autoComplete="name" /></div>
+          <button className="btn btn--secondary" type="submit">Save your name</button>
+        </form>
+      </section>
 
       <section className="panel-box" id="passkeys"><h2>Passkeys</h2>
         <p>

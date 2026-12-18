@@ -19,7 +19,13 @@ export default async function Users({ searchParams }: { searchParams: SP }) {
       <Flash sp={sp} />
       <div className="table-wrap"><table className="data"><thead><tr><th>Person</th><th>Role</th><th>Two-factor</th><th>Last sign-in</th><th>Access</th></tr></thead><tbody>
         {staff.map((u) => (
-          <tr key={u.id}><td>{u.name}<br /><span className="t-small muted">{u.email}</span></td>
+          <tr key={u.id}><td>
+            {/* the name, as the dashboard's greeting and the menu show it to this person and colleagues see it */}
+            <form action={updateStaff} className="inline-form"><input type="hidden" name="id" value={u.id} /><input type="hidden" name="op" value="name" />
+              <label className="sr-only" htmlFor={`n-${u.id}`}>Name of {u.email}</label>
+              <input id={`n-${u.id}`} name="name" defaultValue={u.name} maxLength={60} required autoComplete="off" className="staff-name" />
+              <button className="btn-text" type="submit">Save<span className="sr-only"> the name</span></button></form>
+            <br /><span className="t-small muted">{u.email}</span></td>
             <td><form action={updateStaff} className="inline-form"><input type="hidden" name="id" value={u.id} /><input type="hidden" name="op" value="role" />
               <label className="sr-only" htmlFor={`r-${u.id}`}>Role of {u.email}</label>
               <select id={`r-${u.id}`} name="role" defaultValue={u.role}>{s.STAFF_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</select><button className="btn-text" type="submit">Save</button></form></td>

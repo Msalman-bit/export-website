@@ -815,9 +815,44 @@ export async function createStaff(_: CreateStaffState, fd: FormData): Promise<Cr
   return { email, password: temp };
 }
 
+/** A staff member's name, as the dashboard's greeting, the menu and colleagues show it: spaces tidied, 1 to 60
+    characters; null when empty or too long. */
+const NAME_MAX = 60;
+function staffName(fd: FormData): string | null {
+  const name = String(fd.get('name') ?? '').replace(/\s+/g, ' ').trim();
+  return name && name.length <= NAME_MAX ? name : null;
+}
+
+/** Your account > Your name: every staff member changes their own (no permission needed); the audit log keeps the
+    old and the new name. */
+export async function updateOwnName(fd: FormData) {
+  const u = await requireStaff();
+  const name = staffName(fd);
+  if (!name) back('/admin/account', `Type your name (up to ${NAME_MAX} characters).`, 'error');
+  if (name !== u.name) {
+    const db = await getDb();
+    await db.update(s.users).set({ name }).where(eq(s.users.id, u.id));
+    await audit({ id: u.id, email: u.email }, 'staff.rename', 'user', u.id, { from: u.name, to: name });
+  }
+  back('/admin/account', 'Your name is saved.');
+}
+
 export async function updateStaff(fd: FormData) {
   const { u, actor, db } = await staff('users.manage');
   const id = str(fd, 'id'); const op = str(fd, 'op');
+  if (!uuid(id)) back('/admin/users', 'No such staff member.', 'error');
+  // an administrator renames anyone, themself included
+  if (op === 'name') {
+    const name = staffName(fd);
+    if (!name) back('/admin/users', `Type a name (up to ${NAME_MAX} characters).`, 'error');
+    const [before] = await db.select({ name: s.users.name }).from(s.users).where(and(eq(s.users.id, id), eq(s.users.kind, 'staff')));
+    if (!before) back('/admin/users', 'No such staff member.', 'error');
+    if (before.name !== name) {
+      await db.update(s.users).set({ name }).where(eq(s.users.id, id));
+      await audit(actor, 'staff.rename', 'user', id, { from: before.name, to: name });
+    }
+    back('/admin/users', 'Name saved.');
+  }
   if (id === u.id && op !== 'role') back('/admin/users', 'You cannot change your own access here.', 'error');
   if (op === 'role') {
     const role = str(fd, 'role');
