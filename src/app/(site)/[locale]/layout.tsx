@@ -69,11 +69,15 @@ export default async function SiteLayout({ children, params }: { children: React
         <link rel="stylesheet" href="/assets/icons/icon.css" />
         <style>{ROOT}</style>
         <link rel="stylesheet" href="/site/site.css" />
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ENTER }} />
+        {/* The inline scripts are always there, only their text changes (the film's two are empty off the home page):
+            some browser extensions swap or remove inline scripts before React starts, and React then cannot add or
+            remove anything beside them; suppressHydrationWarning keeps such a swap from being reported as the page's
+            fault (2026-12-19). What comes and goes is after them. */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: ENTER }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: isHome ? HERO_SEQ : '' }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: isHome ? MO : '' }} />
         {isHome ? (
           <>
-            <script nonce={nonce} dangerouslySetInnerHTML={{ __html: HERO_SEQ }} />
-            <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MO }} />
             <link rel="modulepreload" href="/assets/moments/moments.js" />
             <link rel="modulepreload" href="/assets/moments/lib.js" />
             <link rel="modulepreload" href="/assets/moments/pinned-chapters/moment.js" />

@@ -88,11 +88,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <style>{ROOT}</style>
         <link rel="stylesheet" href="/site/site.css" />
         <link rel="stylesheet" href="/site/admin.css" />
-        {/* the signed-out screens (sign-in, two-factor) carry the kit's motion layer: the hover and press */}
+        {/* The inline scripts are always there, only their text changes (the opening's is empty on the sign-in card):
+            some browser extensions swap or remove inline scripts before React starts (one turned the touchstart one into
+            a blob: script, 2026-12-19). React then cannot add or remove anything beside them, so nothing is added or
+            removed before them, and suppressHydrationWarning keeps the swap from being reported as the page's fault.
+            iOS Safari shows :active (the press) only once a touchstart listener exists. */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: card ? '' : REVEAL }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "document.addEventListener('touchstart',function(){},{passive:true})" }} />
+        {/* the signed-out screens (sign-in, two-factor) carry the kit's motion layer: the hover and press. Last in the
+            head, so signing in or out adds or removes it at the end */}
         {card ? <link rel="stylesheet" href="/assets/motion/motion.css" /> : null}
-        {!card ? <script nonce={nonce} dangerouslySetInnerHTML={{ __html: REVEAL }} /> : null}
-        {/* iOS Safari shows :active (the press) only once a touchstart listener exists */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: "document.addEventListener('touchstart',function(){},{passive:true})" }} />
       </head>
       <body className="admin">
         {!card && user ? (
