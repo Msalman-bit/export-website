@@ -137,8 +137,10 @@ body.admin { background: var(--surface); }
    clipped to the circle) until it fills the screen. The places come from the note (--si-x/y/w/h the card,
    --si-bx/by/bw/bh its button, --si-cx/cy/cr the ring), set before the first paint by the layout's head script */
 .sl-stage, .si-stage { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
-:is(.sl-stage, .si-stage) > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.sl-dot, .si-dot { fill: var(--ink); }
+.si-stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sl-stage > svg { position: absolute; overflow: visible; }   /* the band, in a box around it (placed in auth-motion.ts) */
+.sl-dot { position: absolute; top: 0; left: 0; border-radius: 50%; background: var(--ink); will-change: transform; }   /* moved by transform only */
+.si-dot { fill: var(--ink); }
 .si-line { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .si-stage .auth-card, .si-stage .auth-card * { animation: none !important; transition: none !important; }
 .si-stage .status-line:empty { position: absolute; min-height: 0; }
@@ -161,33 +163,48 @@ html[data-si-btn="secondary"] .si-btn { border: 1px solid color-mix(in oklab, va
   transform: rotate(calc((2.5 - var(--i)) * 12deg)) translateY(calc(var(--si-cr, 48px) - 6.5px)); }
 .si-tick { position: absolute; top: var(--si-cy, 50%); left: var(--si-cx, 50%); width: calc(1.15 * var(--si-cr, 48px)); aspect-ratio: 1; translate: -50% -50%; }
 .si-tick svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.si-tick path { stroke-dasharray: 1; stroke-dashoffset: 1; }
 html.si-on .si-dots { animation: si-spin .68s linear infinite, si-gather .18s ease-in .12s forwards; }
-html.si-on .si-tick path { animation: si-draw .22s ease-out .14s forwards; }
-html.si-on .si-tick { animation: si-gone .1s ease-in .44s forwards; }
-html.si-on .si-ring { animation: si-ring .52s cubic-bezier(.6, 0, .25, 1) .44s both; }
+/* Smooth while the dashboard loads under it (2026-12-19): everything here moves by transform, opacity or clip-path, which
+   the browser runs off the page's main thread. The tick is wiped in from the left (it once drew its stroke, which the
+   page itself had to repaint each frame); the ring stands still until the window opens, then the growing ring is a lime
+   ground under the dashboard clipped 4px wider than its window (.si-rim, it once grew by width and height, which laid
+   the page out each frame; its clip and its fade are two animations, so the clip can run off the main thread) */
+html.si-on .si-tick { animation: si-wipe .22s ease-out .14s both, si-gone .1s ease-in .44s forwards; }
+html.si-on .si-ring { animation: si-hide 1ms linear .44s both; }
+.si-rim { display: none; }
+html.si-on .si-rim { position: absolute; inset: 0; display: block; background: var(--accent);
+  animation: si-rim .52s cubic-bezier(.6, 0, .25, 1) .44s both, si-rim-out .52s cubic-bezier(.6, 0, .25, 1) .44s both; }
 @keyframes si-spin { to { rotate: -360deg; } }
 @keyframes si-gather { to { scale: .15; opacity: 0; } }
-@keyframes si-draw { to { stroke-dashoffset: 0; } }
+@keyframes si-wipe { from { clip-path: inset(0 79% 0 0); } to { clip-path: inset(0); } }
+@keyframes si-hide { to { opacity: 0; } }
 @keyframes si-gone { to { opacity: 0; } }
 @keyframes si-open {
   0% { clip-path: circle(0 at var(--si-cx, 50%) var(--si-cy, 50%)); }
   .1% { clip-path: circle(calc(var(--si-cr, 48px) - 2px) at var(--si-cx, 50%) var(--si-cy, 50%)); }
   100% { clip-path: circle(150vmax at var(--si-cx, 50%) var(--si-cy, 50%)); }
 }
-@keyframes si-ring {
-  0% { width: calc(2 * var(--si-cr, 48px) + 4px); height: calc(2 * var(--si-cr, 48px) + 4px); opacity: 1; }
-  80% { opacity: 1; }
-  100% { width: 300vmax; height: 300vmax; opacity: 0; }
+@keyframes si-rim {
+  0% { clip-path: circle(0 at var(--si-cx, 50%) var(--si-cy, 50%)); }
+  .1% { clip-path: circle(calc(var(--si-cr, 48px) + 2px) at var(--si-cx, 50%) var(--si-cy, 50%)); }
+  100% { clip-path: circle(calc(150vmax + 4px) at var(--si-cx, 50%) var(--si-cy, 50%)); }
 }
-/* signing out (SignOutForm): the dashboard blurs and pales into the frosted admin the card then rises over */
-html.so-out .admin__shell { filter: blur(18px) saturate(.9); opacity: .5; pointer-events: none; transition: filter .3s ease-out, opacity .3s ease-out; }
+@keyframes si-rim-out { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+/* signing out (SignOutForm): the dashboard blurs and pales into the frosted admin the card then rises over. A veil that
+   blurs what is under it fades in (opacity only, off the main thread); it once blurred the whole dashboard itself by a
+   growing radius, the costliest thing to animate, above all in Safari. Same end: half the frosted dashboard, half the
+   pale ground */
+html.so-out .admin__shell { pointer-events: none; }
+html.so-out body::after { content: ''; position: fixed; inset: 0; z-index: 95; pointer-events: none;
+  -webkit-backdrop-filter: blur(18px) saturate(.9); backdrop-filter: blur(18px) saturate(.9);
+  background: color-mix(in oklab, var(--surface) 50%, transparent); animation: so-veil .3s ease-out both; }
+@keyframes so-veil { from { opacity: 0; } }
 html.so-out body { background: var(--surface); }
 @media (prefers-reduced-motion: reduce) {
   .auth-stage, .auth-card > * { animation: auth-fade .2s ease-out both; }
   .auth-spin { animation-duration: 1.6s; }
   html.si-on .si-dots { display: none; }
-  html.si-on .si-tick path { animation: none; stroke-dashoffset: 0; }
+  html.si-on .si-rim { display: none; }
   html.si-on :is(.si-tick, .si-ring) { animation: auth-fade-out .25s ease-out .35s forwards; }
   html.si-on .admin__shell { animation: auth-fade .35s ease-out .4s both; }
 }
@@ -780,5 +797,7 @@ html.so-out body { background: var(--surface); }
 .ok-card p span { white-space: nowrap; }   /* a code such as MS-SW-ACT-001 on one line */
 .ok-ring { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
 .ok-tick { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.ok-dot { fill: var(--ink); }
+.ok-art { position: relative; display: block; width: 76px; height: 76px; }
+.ok-art > svg { display: block; }
+.ok-dot { position: absolute; top: 0; left: 0; width: 6.4px; height: 6.4px; border-radius: 50%; background: var(--ink); transform: scale(0); }   /* moved by transform only (playDone) */
 

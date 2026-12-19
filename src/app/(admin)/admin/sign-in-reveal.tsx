@@ -40,7 +40,7 @@ export function SignInReveal({ children }: { children: ReactNode }) {
   }, []);
   return (
     <>
-      <div className="si-reveal" aria-hidden="true">{children}<span className="si-card" /><span className="si-btn">Signed in</span></div>
+      <div className="si-reveal" aria-hidden="true">{children}<span className="si-card" /><span className="si-btn">Signed in</span><span className="si-rim" /></div>
       <SignedInTick />
     </>
   );
