@@ -9,8 +9,9 @@ import { can, ROLE_LABELS, type Permission } from '@/lib/auth/rbac';
 import type { StaffRole } from '@/lib/db/schema';
 import { staffLogout } from './actions';
 import { AdminRail, type Icon, type RailGroup, type RailLink } from './rail';
-import { AuthGhost, BackIcon, SignedInTick } from './auth-ui';
-import { SignInHandover, SignInReveal } from './sign-in-reveal';
+import { AuthGhost, BackIcon } from './auth-ui';
+import { SignInHandover, SignInReveal, SignOutForm } from './sign-in-reveal';
+import { ConfirmDone } from './confirm-motion';
 import { companyName } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
@@ -46,9 +47,10 @@ const NAV: { path: string; label: string; perm?: Permission; group: string; shor
 ];
 const GROUP_ICON: Record<string, Icon> = { Catalogue: 'catalogue', Content: 'content', System: 'system' };
 
-// a new page load of the dashboard just after a sign-in opens from the tick: html.si-on before the first paint
+// a new page load of the dashboard just after a sign-in opens from the ring: html.si-on and the places of the card, its
+// button and the ring before the first paint
 // (sign-in-reveal.tsx; the note is the one auth-motion.ts writes, read there once)
-const REVEAL = "try{var n=JSON.parse(sessionStorage.getItem('ms_signin')||'null');if(n&&Date.now()-n.t<15e3&&location.pathname==='/admin'){var d=document.documentElement;d.classList.add('si-on');d.setAttribute('data-si',n.s?'shown':'fresh')}}catch(e){}";
+const REVEAL = "try{var n=JSON.parse(sessionStorage.getItem('ms_signin')||'null');if(n&&Date.now()-n.t<15e3&&location.pathname==='/admin'){var d=document.documentElement,p=function(v,k){if(v)for(var i=0;i<k.length;i++)d.style.setProperty('--si-'+k[i],v[i]+'px')};p(n.r,['x','y','w','h']);p(n.b,['bx','by','bw','bh']);p(n.c,['cx','cy','cr']);if(n.b)d.setAttribute('data-si-btn',n.bs||'');d.classList.add('si-on')}}catch(e){}";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await readSession('staff');
@@ -103,10 +105,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   <p className="rail__who">{user.name || user.email}<span>{ROLE_LABELS[user.role as StaffRole]}</span></p>
                   <a className="rail__link" href="/admin/account" aria-current={path.startsWith('/admin/account') ? 'page' : undefined}>Your account and passkeys</a>
                   <a className="rail__link" href="/en" target="_blank" rel="noopener">Open the website</a>
-                  <form action={staffLogout}><button className="rail__link" type="submit">Sign out</button></form>
+                  <SignOutForm action={staffLogout}><button className="rail__link" type="submit">Sign out</button></SignOutForm>
                 </>
               } />
             <main className="admin__main" id="top">{children}</main>
+            <ConfirmDone />
           </div>
           </>
         ) : (
@@ -118,7 +121,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <div className="auth-card">{children}</div>
               <a className="auth-back" href="/en"><BackIcon />{company} website</a>
             </div>
-            <SignedInTick />
             <SignInHandover />
             <Script src="/assets/motion/motion.js" type="module" strategy="afterInteractive" nonce={nonce} />
           </main>

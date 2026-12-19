@@ -8,6 +8,7 @@ import { pic } from '@/lib/media';
 import { hasPasskeyHere } from '@/lib/auth/passkey-request';
 import { Flash, type SP } from '../../ui';
 import { PasskeyConfirm } from '../../forms';
+import { ConfirmWatch } from '../../confirm-motion';
 import { saveProduct, deleteProduct, addProductImage, removeProductImage } from '../../actions';
 
 /* /admin/products/new and /admin/products/:id: every commercial and technical field of a product.
@@ -109,6 +110,7 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
                         <label htmlFor="delete-code">Code from your authenticator app</label>
                         <input id="delete-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required />
                       </div>
+                      <ConfirmWatch />
                       <div className="btn-row"><button className="btn btn--danger" type="submit">Delete {p!.sku}</button></div>
                       {passkey ? <PasskeyConfirm label={`Delete ${p!.sku} with a passkey`} /> : null}
                     </form>

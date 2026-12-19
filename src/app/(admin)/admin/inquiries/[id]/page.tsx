@@ -10,6 +10,7 @@ import { companyName, readSettings } from '@/lib/data';
 import { hasPasskeyHere } from '@/lib/auth/passkey-request';
 import { Flash, Status, fmt, money, type SP } from '../../ui';
 import { PasskeyConfirm } from '../../forms';
+import { ConfirmWatch } from '../../confirm-motion';
 import { setInquiryStatus, addInquiryNote, assignInquiry, linkCompany, saveQuotation, sendQuotationAction, setQuotationOutcome, deleteQuotation, deleteInquiry, createOrder, sendStaffMessage } from '../../actions';
 
 export default async function InquiryDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
@@ -210,6 +211,7 @@ function DeleteInquiry({ inq, items, files, quotes, blocked, passkey }: { inq: {
                 <label htmlFor="delete-code">Code from your authenticator app</label>
                 <input id="delete-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required />
               </div>
+              <ConfirmWatch />
               <div className="btn-row"><button className="btn btn--danger" type="submit">Delete {inq.reference}</button></div>
               {passkey ? <PasskeyConfirm label={`Delete ${inq.reference} with a passkey`} /> : null}
             </form>

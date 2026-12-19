@@ -8,6 +8,7 @@ import { guides, plural, top as topOf } from '@/lib/charts';
 import { change } from '@/lib/dashboard';
 import { Flash, type SP } from '../ui';
 import { PasskeyConfirm } from '../forms';
+import { ConfirmWatch } from '../confirm-motion';
 import { resetAnalytics } from '../actions';
 import { Bars, ChartCard, ChartTable, Columns, GuideLegend } from '../charts';
 import { ChartTabs } from '../chart-tabs';
@@ -164,6 +165,7 @@ function ResetAnalytics({ total, passkey }: { total: number; passkey: boolean })
                 <label htmlFor="reset-code">Code from your authenticator app</label>
                 <input id="reset-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required />
               </div>
+              <ConfirmWatch />
               <div className="btn-row"><button className="btn btn--danger" type="submit">Reset the analytics</button></div>
               {passkey ? <PasskeyConfirm label="Reset with a passkey" /> : null}
             </form>

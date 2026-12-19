@@ -6,6 +6,7 @@ import { ROLE_LABELS } from '@/lib/auth/rbac';
 import { Flash, day, type SP } from '../ui';
 import { updateStaff, changeOwnPassword } from '../actions';
 import { CreateStaffForm } from '../forms';
+import { ConfirmWatch } from '../confirm-motion';
 
 export default async function Users({ searchParams }: { searchParams: SP }) {
   const me = await requireStaff('users.manage');
@@ -44,6 +45,7 @@ export default async function Users({ searchParams }: { searchParams: SP }) {
         <form action={changeOwnPassword} className="panel-box"><h2>Change your password</h2>
           <div className="field"><label htmlFor="current">Current password</label><input id="current" name="current" type="password" autoComplete="current-password" required /></div>
           <div className="field"><label htmlFor="next">New password (12+ characters)</label><input id="next" name="next" type="password" autoComplete="new-password" required /></div>
+          <ConfirmWatch />
           <div><button className="btn btn--secondary" type="submit">Change the password</button></div>
         </form>
       </div>

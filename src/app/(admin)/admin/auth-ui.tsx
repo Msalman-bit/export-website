@@ -45,12 +45,13 @@ export function AuthHead({ title, company, children }: { title: string; company:
   );
 }
 
-/** The lime tick of a finished sign-in (on the sign-in page before it leaves, and over the dashboard as it opens). */
+/** Over the dashboard as it opens after a sign-in (sign-in-reveal.tsx): the lime ring the sign-in page left, the dots
+    running round inside it, the tick they turn into. Placed by the --si- values the note gives (admin.css). */
 export function SignedInTick() {
   return (
     <div className="si-top" aria-hidden="true">
-      <span className="si-card" />
       <span className="si-ring" />
+      <span className="si-dots">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</span>
       <span className="si-tick"><svg viewBox="0 0 24 24"><path d="M6.5 12.5l3.6 3.6 7.4-8" pathLength={1} /></svg></span>
     </div>
   );

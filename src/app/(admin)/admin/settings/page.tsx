@@ -5,6 +5,7 @@ import { COMPANY_NAME_MAX, DEFAULT_COMPANY, cleanCompanyName } from '@/lib/brand
 import { LOCALES, LOCALE_NAMES } from '@/lib/i18n/config';
 import { Flash, type SP } from '../ui';
 import { PasskeyConfirm } from '../forms';
+import { ConfirmWatch } from '../confirm-motion';
 import { renameCompany, saveSettings } from '../actions';
 
 export default async function Settings({ searchParams }: { searchParams: SP }) {
@@ -32,6 +33,7 @@ export default async function Settings({ searchParams }: { searchParams: SP }) {
             <div className="field"><label htmlFor="rename-code">Code from your authenticator app</label>
               <input id="rename-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required /></div>
           </div>
+          <ConfirmWatch />
           <div className="btn-row"><button className="btn btn--primary" type="submit">Change the name</button></div>
           {passkey ? <PasskeyConfirm label="Change with a passkey" quiet /> : null}
         </form>
